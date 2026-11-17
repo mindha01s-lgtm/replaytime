@@ -27,9 +27,6 @@ export default function LiveViewerGuard({ grant, children, onReady }: { grant: s
   const [reason, setReason] = useState('');
   const [reqError, setReqError] = useState('');
   const [permitted, setPermitted] = useState(false);
-  // Hitung mundur singkat agar peringatan sempat dibaca sebelum tombol aktif.
-  const [countdown, setCountdown] = useState(3);
-  useEffect(() => { if (countdown <= 0) return; const t = setTimeout(() => setCountdown(c => c - 1), 1000); return () => clearTimeout(t); }, [countdown]);
   const pending = useRef<{ kind: string; event_id: string } | null>(null);
   const inFlight = useRef(false);
   const paused = useRef(false);
@@ -116,7 +113,7 @@ export default function LiveViewerGuard({ grant, children, onReady }: { grant: s
   }, [accepted, checked, state.exempt, state.blocked, warning, grant, permitted]);
   if (state.blocked) return <MaintenanceScreen message="Akses Anda diblokir. Hubungi admin untuk peninjauan." />;
   if (warning || !accepted || !checked) return (
-    <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-5 gap-4 bg-background">
+    <div className="flex flex-col items-center text-center px-4 py-6 sm:py-10 gap-4 bg-background">
       <ShieldAlert className="h-10 w-10 text-primary" />
       <h1 className="text-xl font-bold text-foreground">{warning ? 'Live dihentikan sementara' : 'Peringatan sebelum menonton'}</h1>
       {warning
@@ -127,8 +124,8 @@ export default function LiveViewerGuard({ grant, children, onReady }: { grant: s
             <li>📝 Butuh merekam? Ajukan izin ke admin lewat tombol di bawah.</li>
           </ul>}
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button disabled={saving || !checked || (!warning && countdown > 0)} onClick={() => { if (pending.current) { void send(); return; } paused.current = false; setWarning(false); setAccepted(true); }}>
-        {saving ? 'Menyimpan peringatan…' : error ? 'Coba simpan lagi' : warning ? 'Kembali ke Halaman Live' : !checked ? 'Memeriksa akses…' : countdown > 0 ? `Saya mengerti (${countdown})` : 'Saya mengerti'}
+      <Button className="min-h-11 w-full max-w-sm shrink-0" disabled={saving || !checked} onClick={() => { if (pending.current) { void send(); return; } paused.current = false; setWarning(false); setAccepted(true); }}>
+        {saving ? 'Menyimpan peringatan…' : error ? 'Coba simpan lagi' : warning ? 'Kembali ke Halaman Live' : !checked ? 'Memeriksa akses…' : 'Saya mengerti'}
       </Button>
       {requestBox}
     </div>

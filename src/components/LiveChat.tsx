@@ -89,17 +89,32 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
   const openChangeName = () => { setNameInput(name); setNameError(''); setNameModalOpen(true); };
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) return;
+    let active = true;
+    let revision = 0;
+    const checkRoles = async (userId?: string) => {
+      const current = ++revision;
+      setIsAdmin(false);
+      setIsModerator(false);
+      setAdminView('chat');
+      setSenderInfo(null);
+      if (!userId) return;
       const [{ data: adm }, { data: mod }] = await Promise.all([
-        supabase.rpc('has_role', { _user_id: session.user.id, _role: 'admin' }),
-        supabase.rpc('has_role', { _user_id: session.user.id, _role: 'moderator' }),
+        supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }),
+        supabase.rpc('has_role', { _user_id: userId, _role: 'moderator' }),
       ]);
+      if (!active || current !== revision) return;
       setIsAdmin(adm === true);
       setIsModerator(mod === true);
+    };
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (active && revision === 0) void checkRoles(session?.user.id);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) void checkRoles(session?.user.id);
     });
     supabase.from('site_settings').select('value').eq('key', 'admin_username').maybeSingle()
       .then(({ data }) => { if (data?.value) setAdminUsername(data.value); });
+    return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   // Chat dipisah per show: hanya pesan milik show ini yang tampil.

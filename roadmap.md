@@ -1,5 +1,9 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Tombol peringatan dan privasi menu live
+- [x] Hilangkan hitung mundur; uji menunggu 3 dan 63 detik tidak membuka player, klik Saya mengerti baru lanjut; tombol terlihat pada 414×681.
+- [x] Menu pelanggaran hanya untuk admin terverifikasi dan hilang setelah keluar akun; 12 tes lulus, kebijakan baca server admin-only diperiksa. Browser menguji komponen bersama tanpa grant pembelian nyata; alur token berbayar belum diuji ulang.
+
 ## Optimasi database dan kredit operasional
 - [x] Ukur biaya proyek, kesehatan database, query mahal, indeks, ukuran tabel, dan jadwal; riwayat job tidak diambil, dua eksekusi pembayaran dikonfirmasi melalui log fungsi.
 - [x] Dua indeks wa_outbox memperbaiki pemindaian riwayat terbesar tanpa mengubah akses, retensi, retry, atau kecepatan konfirmasi.
