@@ -1,3 +1,4 @@
+import { verifyReseller } from '../_shared/reseller-verify.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
@@ -115,6 +116,14 @@ Deno.serve(async (req) => {
       const { data: prof } = await supabase
         .from("profiles").select("phone").eq("user_id", userId).maybeSingle();
       if (prof?.phone) phone = prof.phone;
+    }
+    // Komentar dari Monitor Live reseller: label Moderator hanya bila login reseller sah.
+    if (body.reseller_monitor === true && senderRole === "user") {
+      const rs = await verifyReseller(supabase, body.reseller_phone, body.reseller_pin);
+      if (rs) {
+        senderRole = "moderator";
+        phone = rs.phone; tokenKind = "reseller"; tokenTail = ""; createdBy = `reseller:${rs.label || rs.phone}`;
+      }
     }
     if (!tokenKind) tokenKind = "guest";
 

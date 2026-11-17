@@ -1,6 +1,6 @@
 # Project Architecture Rules
 
-- Report only trusted explicit live-page context-menu/keyboard actions using verified stream grants; never infer capture from focus, resizing, or debugging heuristics, so ordinary playback is unaffected. Store identities privately and enforce blocks server-side with atomic deduplicated strikes; poll block status without restarting playback. Auto strikes block only the device; admin-approved capture requests (browser+show) suppress strikes on ?capture=1 while watermarks stay. WhatsApp sends gate on site_settings.wa_enabled via _shared/wa-enabled.ts.
+- Report only trusted explicit live-page context-menu/keyboard actions using verified stream grants; never infer capture from focus, resizing, or debugging heuristics, so ordinary playback is unaffected. Store identities privately and enforce blocks server-side with atomic deduplicated strikes; poll block status without restarting playback. Auto strikes block only the device; admin-approved capture requests (browser+show) suppress strikes on ?capture=1 while watermarks stay. Reseller monitor (iframe ?reseller_monitor=1 + phone/PIN re-verified server-side per request via _shared/reseller-verify.ts) grants Moderator badge and user-only chat moderation. WhatsApp sends gate on site_settings.wa_enabled via _shared/wa-enabled.ts.
 
 - Resolve buyer groups through the shared group-link helper: tokens inherit show/package groups unless their nullable override replaces or explicitly removes one, so reseller groups never alter other buyers.
 

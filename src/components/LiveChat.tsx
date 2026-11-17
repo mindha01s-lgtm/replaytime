@@ -3,6 +3,7 @@ import { Send, Pin, PinOff, Trash2, MessageCircle, ShieldCheck, Shield, UserCog,
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { resellerMonitorCreds } from '@/lib/resellerMonitor';
 import { supabase } from '@/integrations/supabase/client';
 import { getBrowserId } from '@/lib/browserId';
 import { gatherChatCredentials } from '@/lib/chatCredentials';
@@ -51,7 +52,9 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [adminView, setAdminView] = useState<'chat' | 'security'>('chat');
   const [pinned, setPinned] = useState<Msg[]>([]);
-  const [name, setName] = useState(() => localStorage.getItem('replaytime-name') || '');
+  const reseller = useMemo(() => resellerMonitorCreds(), []);
+  const nameKey = reseller ? 'reseller-chat-name' : 'replaytime-name';
+  const [name, setName] = useState(() => localStorage.getItem(reseller ? 'reseller-chat-name' : 'replaytime-name') || '');
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -79,7 +82,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
     if (v.length < 2) { setNameError('Nama minimal 2 karakter.'); return; }
     if (v.length > 40) { setNameError('Nama maksimal 40 karakter.'); return; }
     setName(v);
-    try { localStorage.setItem('replaytime-name', v); } catch { /* ignore */ }
+    try { localStorage.setItem(nameKey, v); } catch { /* ignore */ }
     setNameError('');
     setNameModalOpen(false);
   };
@@ -290,6 +293,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
         reply_to_id: replyTo?.id ?? null,
         browser_id: myBrowserId,
         ...gatherChatCredentials(showId),
+        ...(reseller ? { reseller_monitor: true, reseller_phone: reseller.phone, reseller_pin: reseller.pin } : {}),
       },
     });
     const inserted = (data as { message?: Msg } | null)?.message;
@@ -308,20 +312,32 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
   };
 
   const togglePin = async (m: Msg) => { if (isAdmin) await supabase.from('live_messages').update({ pinned: !m.pinned }).eq('id', m.id); };
-  const canModerate = isAdmin || isModerator;
+  const canModerate = isAdmin || isModerator || !!reseller;
+  // Reseller hanya boleh menindak pesan penonton biasa; diperiksa ulang di server.
+  const resellerMod = async (m: Msg, action: 'delete' | 'block' | 'unblock') => {
+    if (!reseller) return;
+    const { data, error } = await supabase.functions.invoke('reseller-chat-mod', { body: { phone: reseller.phone, pin: reseller.pin, action, message_id: m.id } });
+    if (error || !data?.ok) { const { toast } = await import('@/hooks/use-toast'); toast({ title: 'Tindakan gagal', description: data?.error || 'Coba lagi.', variant: 'destructive' }); return; }
+    if (action === 'delete') setMessages(prev => prev.filter(x => x.id !== m.id));
+    else void refresh?.();
+  };
+  const canTouch = (m: Msg) => !reseller || isAdmin || isModerator || (!m.is_admin && (m.sender_role || 'user') === 'user');
   const remove = async (m: Msg) => {
     if (!canModerate) return;
+    if (reseller && !isAdmin && !isModerator) return resellerMod(m, 'delete');
     if (isAdmin) await supabase.from('live_messages').delete().eq('id', m.id);
     else await supabase.rpc('mod_delete_message', { _message_id: m.id });
   };
 
   const blockUser = async (m: Msg) => {
     if (!canModerate || !m.browser_id) return;
+    if (reseller && !isAdmin && !isModerator) return resellerMod(m, 'block');
     if (isAdmin) await supabase.from('chat_blocks').insert({ browser_id: m.browser_id, last_name: m.name });
     else await supabase.rpc('mod_block_chat', { _browser_id: m.browser_id, _name: m.name, _reason: '' });
   };
   const unblockUser = async (m: Msg) => {
     if (!canModerate || !m.browser_id) return;
+    if (reseller && !isAdmin && !isModerator) return resellerMod(m, 'unblock');
     if (isAdmin) await supabase.from('chat_blocks').delete().eq('browser_id', m.browser_id);
     else await supabase.rpc('mod_unblock_chat', { _browser_id: m.browser_id });
   };
@@ -419,7 +435,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
                 <div className="mb-0.5 pl-2 border-l-2 border-muted text-[10px] text-muted-foreground/70 italic">↪ Pesan tidak tersedia</div>
               )}
               <div className="flex items-baseline gap-1.5 flex-wrap text-sm leading-snug">
-                {canModerate ? (
+                {(isAdmin || isModerator) ? (
                   <Button variant="link" onClick={() => openSenderInfo(m)} title="Info pengirim" className={`h-auto p-0 text-sm font-semibold ${nameColor}`}>{m.name}</Button>
                 ) : (
                   <span className={`font-semibold ${nameColor}`}>{m.name}</span>
@@ -445,7 +461,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
                       <Reply className="w-3.5 h-3.5" />
                     </button>
                   )}
-                  {canModerate && (
+                  {canModerate && canTouch(m) && (
                     <>
                       {isAdmin && (
                         <button title="Pin" onClick={() => togglePin(m)} className="text-muted-foreground hover:text-primary"><Pin className="w-3.5 h-3.5" /></button>

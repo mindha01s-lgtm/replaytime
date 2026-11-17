@@ -1,3 +1,5 @@
+import ResellerLiveMonitor from '@/components/ResellerLiveMonitor';
+import { MonitorPlay } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -640,7 +642,7 @@ function TokensPanel({ session }: { session: Session }) {
 
 function Dashboard({ session, onLogout }: { session: Session; onLogout: () => void }) {
   const [groupChoice, setGroupChoice] = useState<GroupChoice>({ group_mode: 'admin', group_link: '' });
-  const [tab, setTab] = useState<'shows' | 'replays' | 'membership' | 'tokens' | 'billing'>('shows');
+  const [tab, setTab] = useState<'shows' | 'replays' | 'membership' | 'tokens' | 'billing' | 'monitor'>('shows');
   const [shows, setShows] = useState<ShowRow[]>([]);
   const [replays, setReplays] = useState<ReplayRow[]>([]);
   const [loadingS, setLoadingS] = useState(false);
@@ -796,12 +798,13 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
           {groupChoice.group_mode === 'custom' && <Input aria-label="Link grup reseller" type="url" placeholder="https://chat.whatsapp.com/..." value={groupChoice.group_link} onChange={(e) => setGroupChoice((prev) => ({ ...prev, group_link: e.target.value }))} />}
         </div>
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-          <TabsList className="grid grid-cols-5 w-full">
+          <TabsList className="grid grid-cols-3 sm:grid-cols-6 w-full h-auto">
             <TabsTrigger value="shows" className="text-xs"><Radio className="w-4 h-4 mr-1" />Show</TabsTrigger>
             <TabsTrigger value="replays" className="text-xs"><Film className="w-4 h-4 mr-1" />Replay</TabsTrigger>
             <TabsTrigger value="membership" className="text-xs"><Crown className="w-4 h-4 mr-1" />Member</TabsTrigger>
             <TabsTrigger value="tokens" className="text-xs"><KeyRound className="w-4 h-4 mr-1" />Link</TabsTrigger>
             <TabsTrigger value="billing" className="text-xs"><Wallet className="w-4 h-4 mr-1" />Tagihan</TabsTrigger>
+            <TabsTrigger value="monitor" className="text-xs"><MonitorPlay className="w-4 h-4 mr-1" />Monitor</TabsTrigger>
           </TabsList>
 
           <TabsContent value="shows" className="space-y-3 mt-4">
@@ -914,6 +917,7 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
             <TokensPanel session={session} />
           </TabsContent>
 
+          <TabsContent value="monitor"><ResellerLiveMonitor /></TabsContent>
           <TabsContent value="billing">
             <BillingPanel session={session} />
           </TabsContent>

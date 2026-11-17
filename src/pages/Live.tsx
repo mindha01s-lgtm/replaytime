@@ -12,6 +12,7 @@ import MemberAvatar from '@/components/MemberAvatar';
 import { useAutoHideOnInteraction } from '@/hooks/useAutoHideOnInteraction';
 import { useViewerCount } from '@/hooks/useViewerCount';
 import LiveViewerGuard from '@/components/LiveViewerGuard';
+import { resellerMonitorCreds } from '@/lib/resellerMonitor';
 
 import type { HlsPlayerHandle } from '@/components/HlsPlayer';
 import { TV_ROTATE_MS, getTvSession, renewTvGrant } from '@/lib/tvSession';
@@ -138,7 +139,7 @@ const ScheduleCountdown = memo(function ScheduleCountdown({ title, showDate, sho
 
 export default function Live() {
   const [sp] = useSearchParams();
-  if (!sp.get('mtoken') && !sp.get('t') && sp.get('admin_monitor') !== '1') {
+  if (!sp.get('mtoken') && !sp.get('t') && sp.get('admin_monitor') !== '1' && sp.get('reseller_monitor') !== '1') {
     const creds = readMembershipCredentials();
     if (creds?.token) {
       const next = new URLSearchParams(sp);
@@ -179,6 +180,9 @@ function LiveInner() {
 
   const showId = search.get('show') || '';
   const adminMonitor = search.get('admin_monitor') === '1';
+  const resellerCreds = useMemo(() => resellerMonitorCreds(), []);
+  const monitorOpts = () => resellerCreds ? { reseller_monitor: true, reseller_phone: resellerCreds.phone, reseller_pin: resellerCreds.pin } : { admin_monitor: true };
+  const anyMonitor = adminMonitor || !!resellerCreds;
   // Show yang di-resolve server (untuk membership yang membuka /live tanpa ?show).
   const [resolvedShowId, setResolvedShowId] = useState('');
   const resolvedShowIdRef = useRef('');
@@ -251,7 +255,7 @@ function LiveInner() {
             const t = search.get('t');
             const mt = search.get('mtoken');
             const mp = search.get('mp') || search.get('mpassword') || '';
-            if (adminMonitor) void doUnlock({ admin_monitor: true }, true);
+            if (anyMonitor) void doUnlock(monitorOpts(), true);
             else if (t) void doUnlock({ token: t }, true);
             else if (mt) void doUnlock({ mtoken: mt, mpassword: mp }, true);
             // For password-cached users, URL/sources were fetched at initial unlock.
@@ -304,7 +308,7 @@ function LiveInner() {
   };
 
 
-  const doUnlock = async (opts: { token?: string; password?: string; mtoken?: string; mpassword?: string; admin_monitor?: boolean }, silent = false) => {
+  const doUnlock = async (opts: { token?: string; password?: string; mtoken?: string; mpassword?: string; admin_monitor?: boolean; reseller_monitor?: boolean; reseller_phone?: string; reseller_pin?: string }, silent = false) => {
     if (!silent) { setSubmitting(true); setPwError(''); }
     try {
       const { data } = await supabase.functions.invoke('unlock-live', {
@@ -520,7 +524,7 @@ function LiveInner() {
     fetchStatus();
     const tParam = search.get('t');
     const mtParam = search.get('mtoken');
-    if (adminMonitor && showId) { void doUnlock({ admin_monitor: true }, true); return; }
+    if (anyMonitor && showId) { void doUnlock(monitorOpts(), true); return; }
     // Sandi dibawa dari Website A (halaman Kunci) saat pindah domain.
     const pwParam = search.get('pw');
     if (pwParam && !tParam && !mtParam) {

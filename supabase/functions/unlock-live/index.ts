@@ -1,3 +1,4 @@
+import { verifyReseller } from '../_shared/reseller-verify.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { GRANT_TTL_FREE, signGrant } from "../_shared/stream-grant.ts";
 import { findMembershipByPassword, membershipPasswordOk } from "../_shared/membership-password.ts";
@@ -88,7 +89,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const body = await req.json().catch(() => ({} as any));
-    const { token, password, browser_id, show_id, silent, admin_monitor } = body;
+    const { token, password, browser_id, show_id, silent, admin_monitor, reseller_monitor, reseller_phone, reseller_pin } = body;
     let { mtoken, mpassword } = body;
     const isSilent = silent === true;
     const supabase = createClient(
@@ -96,7 +97,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || '',
     );
 
-    if (admin_monitor !== true) {
+    if (admin_monitor !== true && reseller_monitor !== true) {
       const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       const { data: auth } = await supabase.auth.getUser(jwt);
       if (await viewerBlocked(supabase, String(browser_id || ''), auth?.user?.id)) return json({ valid: false, reason: 'security_blocked' });
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
       if (blk) return json({ valid: false, reason: "blocked" });
     }
 
-    if (admin_monitor !== true && await isRequestBlocked(supabase, req, { tokens: [token, mtoken], password: password || mpassword })) {
+    if (admin_monitor !== true && reseller_monitor !== true && await isRequestBlocked(supabase, req, { tokens: [token, mtoken], password: password || mpassword })) {
       return json({ valid: false, reason: "maintenance", message: "Website dalam perbaikan" });
     }
 
@@ -278,8 +279,15 @@ Deno.serve(async (req) => {
           }
         }
         if (!isAdm) return json({ valid: false, reason: "unauthorized" });
-        const aGrant = await signGrant({ sid: String(show.id), idn: String(show.idn_show_id || ""), bid: String(browser_id || "admin"), kind: "password" });
+        const aGrant = await signGrant({ sid: String(show.id), idn: String(show.idn_show_id || ""), bid: String(browser_id || "admin"), kind: "password", mon: "admin" });
         return json({ ...okPayload, show_id: show.id, grant: aGrant, watermark: "ADMIN" });
+      }
+      // Monitor Live reseller: login reseller (nomor + PIN) diverifikasi di server.
+      if (reseller_monitor === true) {
+        const rs = await verifyReseller(supabase, reseller_phone, reseller_pin);
+        if (!rs) return json({ valid: false, reason: "unauthorized" });
+        const rGrant = await signGrant({ sid: String(show.id), idn: String(show.idn_show_id || ""), bid: String(browser_id || "reseller"), kind: "password", mon: "reseller" });
+        return json({ ...okPayload, show_id: show.id, grant: rGrant, watermark: `RS-${(rs.label || rs.phone.slice(-4)).slice(0, 16)}` });
       }
 
 

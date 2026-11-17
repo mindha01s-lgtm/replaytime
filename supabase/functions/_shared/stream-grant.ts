@@ -34,6 +34,7 @@ export type GrantClaims = {
   bid: string;        // browser_id / fingerprint
   kind?: GrantKind;   // sumber akses
   tid?: string;       // id baris token (Token Factory) bila ada
+  mon?: 'admin' | 'reseller'; // monitor panel (dikecualikan dari peringatan)
   iat?: number;       // unix seconds
   exp: number;        // unix seconds
 };

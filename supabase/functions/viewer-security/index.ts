@@ -13,6 +13,8 @@ Deno.serve(async req => {
     const b = parsed.data;
     const grant = await verifyGrant(b.grant);
     if (!grant || grant.bid !== b.browser_id) return json({ error: 'Akses tidak valid' }, 403);
+    // Monitor admin/reseller dari panel: tidak ada peringatan atau blokir.
+    if (grant.mon) return json({ blocked: false, count: 0, exempt: true, request: null });
     const db = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
     const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     const { data: auth } = await db.auth.getUser(jwt);
