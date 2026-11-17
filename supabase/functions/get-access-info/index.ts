@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
       .select("title,show_date,show_time,live_password,replay_info,replay_id,group_link,group_link_enabled")
       .eq("id", okShowId).maybeSingle();
     const { data: groupToken } = await admin.from('active_show_tokens').select('group_link_override').eq('token', token).maybeSingle();
-    const groupLink = resolveGroupLink(show?.group_link_enabled ? show.group_link : '', groupToken?.group_link_override);
+    const groupLink = resolveGroupLink(show?.group_link, groupToken?.group_link_override);
     const title = String(show?.title || order?.item_title || "Show");
     const d = show?.show_date ? String(show.show_date) : "";
     const t = String(show?.show_time || "").slice(0, 5);

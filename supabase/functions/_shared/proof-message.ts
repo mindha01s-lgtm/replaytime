@@ -48,7 +48,7 @@ export async function buildCopyMessage(admin: any, proof: any): Promise<string |
       password = replay?.password || '';
     }
     const { data: token } = await admin.from('active_show_tokens').select('group_link_override').eq('token', order.access_token).single();
-    group = resolveGroupLink(show?.group_link_enabled ? show.group_link : '', token?.group_link_override);
+    group = resolveGroupLink(show?.group_link, token?.group_link_override);
     info = show?.replay_info || '';
     link = `${origin}/live?show=${order.show_id}&t=${encodeURIComponent(order.access_token)}`;
   }

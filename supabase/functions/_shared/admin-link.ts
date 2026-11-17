@@ -83,7 +83,7 @@ export async function createAdminLink(admin: any, body: { kind?: string; target_
   if (error) return out({ error: 'create_failed', detail: error.message }, 500);
   const link = `${origin}/live?show=${s.id}&t=${token}`;
   const message = ['🔐 *TOKEN LIVE*', '', `🎤 *${s.title}*`, `📅 ${s.show_date} ${String(s.show_time).slice(0, 5)}`, `⏳ Berlaku sampai: *${fmtId(expiresAt)}*`, '',
-    '🔗 *Link Live:*', link, '', '🎬 *Link Replay:*', siteOnly, ...(replayPassword ? ['', `🔐 Sandi Replay: *${replayPassword}*`] : []), ...(s.group_link_enabled && resolveGroupLink(s.group_link) ? ['', '👥 *Gabung Grup:*', resolveGroupLink(s.group_link)] : []), ...(s.replay_info ? ['', '🎞️ *Info Replay*', s.replay_info] : []), '', '— *ReplayTime* 💖'].join('\n');
+    '🔗 *Link Live:*', link, '', '🎬 *Link Replay:*', siteOnly, ...(replayPassword ? ['', `🔐 Sandi Replay: *${replayPassword}*`] : []), ...(resolveGroupLink(s.group_link) ? ['', '👥 *Gabung Grup:*', resolveGroupLink(s.group_link)] : []), ...(s.replay_info ? ['', '🎞️ *Info Replay*', s.replay_info] : []), '', '— *ReplayTime* 💖'].join('\n');
   await admin.from('token_deliveries').insert({ phone: '', replay_id: null, replay_title: s.title, access_token: token, link, source, requested_by: source });
   return out({ ok: true, token, link, message, password: replayPassword, replay_info: s.replay_info || '', title: s.title, expires_at: expiresAt.toISOString() });
 }

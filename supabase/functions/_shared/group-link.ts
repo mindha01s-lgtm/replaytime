@@ -41,7 +41,7 @@ export async function enrichAccessMessage(admin: any, message: string): Promise<
       const { data } = await admin.from('active_show_tokens').select('show_id,group_link_override').eq('token', token).maybeSingle();
       if (data) {
         const { data: show } = await admin.from('active_shows').select('group_link,group_link_enabled').eq('id', data.show_id).maybeSingle();
-        return appendGroupLink(message, resolveGroupLink(show?.group_link_enabled ? show.group_link : '', data.group_link_override));
+        return appendGroupLink(message, resolveGroupLink(show?.group_link, data.group_link_override));
       }
     }
   }

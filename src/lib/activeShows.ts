@@ -71,7 +71,16 @@ export async function getActiveShows(adminMode = false): Promise<ActiveShow[]> {
     .order('show_time', { ascending: true })
     .order('sort_order', { ascending: true });
   if (error) { console.error(error); return []; }
-  return (data || []) as unknown as ActiveShow[];
+  return sortActiveShows((data || []) as unknown as ActiveShow[]);
+}
+
+/** Admin order (sort_order >= 1) wins; 0 = unset falls back to special/date/time. */
+export function sortActiveShows(list: ActiveShow[]): ActiveShow[] {
+  const rank = (s: ActiveShow) => (s.sort_order > 0 ? s.sort_order : Number.MAX_SAFE_INTEGER);
+  return [...list].sort((a, b) =>
+    rank(a) - rank(b) ||
+    Number(!!b.is_special) - Number(!!a.is_special) ||
+    `${a.show_date} ${a.show_time}`.localeCompare(`${b.show_date} ${b.show_time}`));
 }
 
 export async function upsertActiveShow(show: Partial<ActiveShow> & { id?: string }) {

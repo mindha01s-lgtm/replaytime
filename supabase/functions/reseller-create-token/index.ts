@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
 
   const groupOverride = body.group_mode === 'none' ? '' : body.group_mode === 'custom' ? resolveGroupLink(body.group_link) : null;
   if (body.group_mode === 'custom' && !groupOverride) return json({ error: 'invalid_group_link' }, 400);
-  const groupLink = resolveGroupLink(s.group_link_enabled ? s.group_link : '', groupOverride);
+  const groupLink = resolveGroupLink(s.group_link, groupOverride);
 
   // expires_at = jadwal show + 8 jam (akhir window auto-schedule live, WIB +07:00)
   const showStart = new Date(`${s.show_date}T${String(s.show_time).slice(0, 8)}+07:00`);

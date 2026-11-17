@@ -1205,7 +1205,7 @@ function LiveInner() {
             </div>
 
             {/* SALURAN / GROUP LINK */}
-            {status?.group_link_enabled && !!status?.group_link && (
+            {!!status?.group_link && (
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-2">
                 <a
                   href={status.group_link}
