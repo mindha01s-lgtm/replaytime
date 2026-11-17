@@ -1,5 +1,10 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Optimasi database dan kredit operasional
+- [x] Ukur biaya proyek, kesehatan database, query mahal, indeks, ukuran tabel, dan jadwal; riwayat job tidak diambil, dua eksekusi pembayaran dikonfirmasi melalui log fungsi.
+- [x] Dua indeks wa_outbox memperbaiki pemindaian riwayat terbesar tanpa mengubah akses, retensi, retry, atau kecepatan konfirmasi.
+- [x] Bandingkan rencana eksekusi, blok terbaca, dan hasil query sebelum/sesudah; hasil identik, penghematan kredit aktual menunggu catatan jam aktif pada beban representatif. Catat baseline di DATABASE_OPTIMIZATION.md.
+
 ## Penghematan pembayaran dan dokumen Website B
 - [x] Nonaktifkan pembelian pengguna Telegram termasuk tombol lama dan pembuatan pesanan langsung Pakasir/DOKU; deploy tiga fungsi, uji penolakan 403 pada layanan aktif, pertahankan perintah admin dan pesanan lama. Percakapan bot nyata belum diuji tanpa koneksi Telegram baru.
 - [x] Jadwal pemeriksaan Pakasir jobid 3 terverifikasi */5; tidak ada cron DOKU terpisah, tidak menambah pekerjaan ganda.

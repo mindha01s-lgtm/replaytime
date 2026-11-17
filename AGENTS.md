@@ -39,3 +39,4 @@
 - Admin payment notifications are claimed once via telegram_notified_at and swept by queuePaidSweep from every payment entrypoint, so Pakasir/DOKU paths never double-notify.
 - Gate Telegram buyer callbacks and direct order payloads through the shared telegram-purchase-policy; retain historical fulfillment and private admin commands so disabling sales never strands paid buyers.
 - Reschedule existing payment reconciliation jobs in place, never add a duplicate provider poller; webhook fulfillment stays immediate and the shared-backend schedule is applied once.
+- Keep latest WhatsApp history reads bounded and indexed by created_at or (related_order_id, created_at); measure plans before adding indexes so retry checks never scan the whole outbox unnecessarily.
