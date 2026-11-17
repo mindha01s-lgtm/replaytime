@@ -4,7 +4,8 @@
 - [x] Peringatan masuk, deteksi tindakan eksplisit tanpa deteksi ukuran layar/fokus, tiga peringatan, hentikan player sebelum peringatan.
 - [x] Catatan privat identitas akses dan kontrol blokir/buka/reset di live chat admin; penolakan akses server tanpa memblokir pengguna lain token bersama.
 - [x] Deploy dan uji tiga peringatan, blokir setelah muat ulang, daftar dan reset admin; tombol menonton dan perubahan ukuran tidak memicu pelanggaran.
-- [ ] Uji siaran aktif dan terapkan tampilan di Website B — tidak ada siaran uji aktif dan akses kode proyek B pada checkout ini; screenshot/rekaman sistem OS tidak dapat dideteksi browser.
+- [x] Uji siaran aktif YouTube: player dilepas/dipulihkan, blokir admin pada 1/3 dan buka blokir berhasil; 14 tema terang/gelap desktop dan ponsel tanpa overflow. Perbaiki pemasangan observer chat setelah peringatan masuk.
+- [ ] Terapkan tampilan di Website B — akses kode proyek B tidak tersedia pada checkout ini; screenshot/rekaman sistem OS tidak dapat dideteksi browser.
 
 ## Perintah Website A v3
 - [x] Perbaiki DELETE reset massal, konsumsi token show, dan hitungan reseller; fungsi reset/purge lain sudah memiliki WHERE.

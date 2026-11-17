@@ -164,6 +164,7 @@ function LiveInner() {
   const [resetInfo, setResetInfo] = useState<{ remaining: number; max: number; eligible: boolean } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [chatReady, setChatReady] = useState(false);
+  const [viewerGuardReady, setViewerGuardReady] = useState(false);
   const navVisible = useAutoHideOnInteraction(!!unlocked, 3000);
   // Selalu mulai dari server pertama saat masuk; jangan ingat server cadangan yang gagal.
   const [sourceIdx, setSourceIdx] = useState<number>(() => {
@@ -979,7 +980,7 @@ function LiveInner() {
       observer.disconnect();
       if (delay) window.clearTimeout(delay);
     };
-  }, [unlocked, liveActive, playbackPriorityMode]);
+  }, [unlocked, liveActive, playbackPriorityMode, viewerGuardReady]);
 
   // ============ VIEWER COUNTER (presence) — count unique browser_id ============
   // Channel dibagi dengan halaman /free supaya angka penonton menggabungkan
@@ -1063,7 +1064,7 @@ function LiveInner() {
           // Initial unlock attempt in flight
           <div className="flex items-center justify-center py-20"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>
         ) : (
-          <LiveViewerGuard grant={unlocked.grant || ''}>
+          <LiveViewerGuard grant={unlocked.grant || ''} onReady={setViewerGuardReady}>
             {liveActive && activeSource ? (
               <>
                 <Suspense fallback={<PlayerFallback />}>

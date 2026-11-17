@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { MaintenanceScreen } from '@/components/MaintenanceGate';
 import { ShieldAlert } from 'lucide-react';
 type Status = { count: number; blocked: boolean; kind?: string; exempt?: boolean };
-export default function LiveViewerGuard({ grant, children }: { grant: string; children: React.ReactNode }) {
+export default function LiveViewerGuard({ grant, children, onReady }: { grant: string; children: React.ReactNode; onReady?: (ready: boolean) => void }) {
   const [accepted, setAccepted] = useState(false);
   const [checked, setChecked] = useState(false);
   const [state, setState] = useState<Status>({ count: 0, blocked: false });
@@ -16,6 +16,7 @@ export default function LiveViewerGuard({ grant, children }: { grant: string; ch
   const pending = useRef<{ kind: string; event_id: string } | null>(null);
   const inFlight = useRef(false);
   const paused = useRef(false);
+  useEffect(() => { onReady?.(accepted && checked && !warning && !state.blocked); }, [accepted, checked, warning, state.blocked, onReady]);
   const send = async () => {
     if (!pending.current || inFlight.current) return;
     inFlight.current = true; setSaving(true); setError('');
@@ -67,7 +68,7 @@ export default function LiveViewerGuard({ grant, children }: { grant: string; ch
     <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-5 gap-4 bg-background">
       <ShieldAlert className="h-10 w-10 text-primary" />
       <h1 className="text-xl font-bold text-foreground">{warning ? 'Live dihentikan sementara' : 'Peringatan sebelum menonton'}</h1>
-      <p className="max-w-lg text-sm text-muted-foreground">{warning ? `${violationLabel(state.kind || '')} terdeteksi. Peringatan ${state.count} dari 3. Pada peringatan ketiga akses diblokir; admin dapat memblokir lebih awal.` : 'Jangan mengambil gambar website, merekam layar, atau membuka inspeksi saat menonton jika tidak ingin terblokir. Tindakan yang terdeteksi akan dicatat untuk admin.'}</p>
+      <p className="max-w-lg text-sm text-muted-foreground">{warning ? `${violationLabel(state.kind || '')} terdeteksi. ${saving ? 'Peringatan sedang dicatat.' : `Peringatan ${state.count} dari 3.`} Pada peringatan ketiga akses diblokir; admin dapat memblokir lebih awal.` : 'Jangan mengambil gambar website, merekam layar, atau membuka inspeksi saat menonton jika tidak ingin terblokir. Tindakan yang terdeteksi akan dicatat untuk admin.'}</p>
       {!warning && <p className="max-w-lg text-xs text-muted-foreground">Deteksi terbatas pada tindakan yang diterima browser; rekaman dan screenshot dari sistem perangkat tidak selalu dapat diketahui.</p>}
       {error && <p className="text-sm text-destructive">{error}</p>}
       <Button disabled={saving || !checked} onClick={() => { if (pending.current) { void send(); return; } paused.current = false; setWarning(false); setAccepted(true); }}>
