@@ -1,10 +1,10 @@
-import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
-// Webhook Telegram: bot @Real48time_bot — info show, pembelian QRIS Pakasir,
-// dan pengiriman link token otomatis (sama seperti bot WhatsApp).
+import { primeReplayHost } from '../_shared/replay-origin.ts';
+// Telegram: katalog website, akses pesanan lama, dan perintah admin privat.
+// Pembelian pengguna hanya melalui website.
 //
 // Perintah:
 //   /start [KODE] — mulai / hubungkan akun (kode dari halaman Profil)
-//   /show         — daftar show aktif + harga + tombol beli
+//   /show         — daftar show aktif + tautan website
 //   /replay       — daftar replay terbaru + harga
 //   /beli         — panduan singkat pembelian
 //   /status       — cek pembayaran order terakhir
@@ -13,19 +13,16 @@ import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
 //   /bantuan      — daftar perintah
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
-  sendTelegram, sendTelegramRich, sendTelegramPhoto, sendTelegramPhotoBytes, answerCallbackQuery, setBotCommands,
-  deleteTelegramMessage,
+  sendTelegram, sendTelegramRich, answerCallbackQuery, setBotCommands,
   deriveTelegramWebhookSecret, safeEqual, type InlineKeyboard,
 } from '../_shared/telegram.ts';
 
+import { isTelegramPurchaseCallback } from '../_shared/telegram-purchase-policy.ts';
 import { handleAdminText, handleAdminCallback } from './admin-commands.ts';
 
 type Admin = ReturnType<typeof createClient>;
 
 const SITE = 'https://realtime48show.my.id';
-
-/** Masa berlaku QRIS yang ditampilkan di Telegram. */
-const QR_TTL_MS = 5 * 60 * 1000;
 
 /** Identitas pembeli Telegram (tanpa nomor WhatsApp). */
 const tgPhone = (chatId: number) => `tg${chatId}`;
@@ -62,8 +59,8 @@ const HELP_TEXT = [
   '👤 `/akun` — status akun',
   '❓ `/bantuan` — tampilkan menu ini',
   '',
-  '✨ Beli langsung di sini — *tanpa nomor WhatsApp*.',
-  'Bayar QRIS (berlaku 5 menit), link token otomatis masuk ke chat ini.',
+  'Pembelian di bot Telegram dinonaktifkan.',
+  'Silakan membeli show, replay, atau membership melalui website.',
   '',
   `🌐 ${SITE}`,
 ].join('\n');
@@ -126,13 +123,10 @@ async function listShows(admin: Admin, chatId: number) {
     if (priceShow >= 100) lines.push(`🎟️ Nonton Live: *${rupiah(priceShow)}*`);
     if (s.replay_enabled && priceReplay >= 100) lines.push(`🎬 Replay: *${rupiah(priceReplay)}*`);
     lines.push('');
-    const row: InlineKeyboard[number] = [];
-    if (priceShow >= 100) row.push({ text: `🎟️ ${i + 1}. Live ${rupiah(priceShow)}`, callback_data: `b:s:${s.id}` });
-    if (s.replay_enabled && priceReplay >= 100) row.push({ text: `🎬 Replay ${rupiah(priceReplay)}`, callback_data: `b:r:${s.id}` });
-    if (row.length) keyboard.push(row);
+
   });
   lines.push('━━━━━━━━━━━━━━━━━━');
-  lines.push('Tekan tombol di bawah untuk membeli. QRIS akan dikirim otomatis. 💳');
+  lines.push('Pembelian hanya tersedia melalui website.');
   keyboard.push([{ text: '🌐 Lihat di Website', url: `${SITE}/shows` }]);
   await sendTelegramRich(chatId, lines.join('\n'), keyboard);
 }
@@ -153,144 +147,12 @@ async function listReplays(admin: Admin, chatId: number) {
     const price = Number(r.price_idr || 0) >= 100 ? Number(r.price_idr) : 2000;
     const d = r.date ? new Date(r.date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
     lines.push(`*${i + 1}. ${r.title}*${d ? `\n📅 ${d}` : ''}\n🎬 *${rupiah(price)}*`, '');
-    keyboard.push([{ text: `🎬 ${i + 1}. ${rupiah(price)}`, callback_data: `b:o:${r.id}` }]);
+
   });
-  lines.push('━━━━━━━━━━━━━━━━━━', 'Tekan tombol untuk membeli replay. 💳');
+  lines.push('━━━━━━━━━━━━━━━━━━', 'Pembelian hanya tersedia melalui website.');
+  keyboard.push([{ text: '🌐 Beli di Website', url: SITE }]);
   await sendTelegramRich(chatId, lines.join('\n'), keyboard);
 }
-
-async function createOrderAndSendQr(
-  admin: Admin, chatId: number,
-  kind: 'show' | 'replay' | 'replay_only', id: string,
-) {
-  // Tanpa nomor WhatsApp: order diikat langsung ke chat Telegram.
-  const body: Record<string, unknown> = { kind, telegram_chat_id: chatId };
-
-  if (kind === 'replay_only') {
-    body.replay_id = id;
-    const { data: rp } = await admin.from('replays').select('price_idr').eq('id', id).maybeSingle();
-    const p = Number((rp as any)?.price_idr || 0);
-    if (p >= 100) body.amount = p;
-  } else body.show_id = id;
-  const { ok, data } = await callFn('create-pakasir-order', body);
-  if (!ok || !data?.qr_string) {
-    const detail = String(data?.message || data?.error || 'gagal membuat order');
-    await sendTelegram(chatId, `❌ Gagal membuat pembayaran.\n\n_${detail}_\n\nCoba lagi beberapa saat, atau beli lewat website: ${SITE}`);
-    return;
-  }
-  const amount = Number(data.total_payment || data.amount || 0);
-  const payload = String(data.qr_string);
-  const deadline = new Date(Date.now() + QR_TTL_MS).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' }) + ' WIB';
-  const caption = [
-    '💳 *PEMBAYARAN QRIS*',
-    '━━━━━━━━━━━━━━━━━━',
-    `💰 Total  : *${rupiah(amount)}*`,
-    `⏳ Berlaku : *5 menit* (s/d ${deadline})`,
-    '',
-    '📲 Scan QR di atas dengan GoPay / DANA / OVO / ShopeePay / m-banking.',
-    '⚠️ Bayar *tepat* sesuai nominal.',
-    '',
-    '✅ Setelah bayar, tekan tombol di bawah — link token & sandi replay langsung dikirim ke chat ini.',
-  ].join('\n');
-  const keyboard: InlineKeyboard = [
-    [{ text: '✅ Saya Sudah Bayar', callback_data: `c:${data.order_id}` }],
-    [{ text: '🌐 Bayar di Website', url: String(data.qr_url || SITE) }],
-  ];
-
-  // QR dibuat di server (PNG tajam, quiet zone cukup) lalu diunggah sebagai file
-  // agar tidak bergantung pada layanan gambar pihak ketiga yang sering gagal /
-  // terkompres sehingga QRIS tidak terbaca aplikasi pembayaran.
-  let messageId = 0;
-  let sentOk = false;
-  try {
-    const png = await qrisPng(payload);
-    const sent = await sendTelegramPhotoBytes(chatId, png, caption, keyboard);
-    sentOk = sent.ok;
-    messageId = Number((sent.data as any)?.result?.message_id || 0);
-  } catch (e) {
-    console.error('qris png failed:', String(e));
-  }
-  if (!sentOk) {
-    const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=800x800&margin=24&ecc=M&format=png&data=${encodeURIComponent(payload)}`;
-    const sent = await sendTelegramPhoto(chatId, qrImg, caption, keyboard);
-    sentOk = sent.ok;
-    messageId = Number((sent.data as any)?.result?.message_id || 0);
-  }
-  if (!sentOk) {
-    const alt = await sendTelegramRich(chatId, `${caption}\n\n🔗 Bayar di sini: ${data.qr_url}`, keyboard);
-    messageId = Number((alt.data as any)?.result?.message_id || 0);
-  }
-  // Kode QRIS mentah agar user bisa "scan dari galeri" gagal pun tetap bisa
-  // memakai fitur "bayar dengan kode QRIS" di beberapa e-wallet.
-  await sendTelegramRich(chatId, `🧾 *Kode QRIS (cadangan)*\n\`\`\`\n${payload}\n\`\`\``);
-  watchOrder(admin, chatId, messageId, String(data.order_id));
-}
-
-/** Render QRIS jadi PNG hitam-putih dengan quiet zone lebar (mudah dipindai). */
-async function qrisPng(payload: string): Promise<Uint8Array> {
-  const { default: QRCode } = await import('npm:qrcode@1.5.4');
-  const dataUrl: string = await QRCode.toDataURL(payload, {
-    errorCorrectionLevel: 'M',
-    margin: 4,
-    width: 900,
-    color: { dark: '#000000', light: '#FFFFFF' },
-  });
-  const b64 = dataUrl.split(',')[1];
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes;
-}
-
-
-/**
- * Pantau order otomatis: cek status Pakasir tiap 10 detik selama 5 menit.
- * Begitu terkonfirmasi, token langsung dikirim (oleh check-pakasir-status),
- * QRIS dihapus, dan user diberi tahu — tanpa menunggu cron polling.
- */
-function watchOrder(admin: Admin, chatId: number, messageId: number, orderUuid: string) {
-  const task = (async () => {
-    const started = Date.now();
-    let notified = false;
-    try {
-      while (Date.now() - started < QR_TTL_MS) {
-        await new Promise((r) => setTimeout(r, 10000));
-        const { data: row } = await admin.from('orders')
-          .select('status,token_sent_at').eq('id', orderUuid).maybeSingle();
-        const paidInDb = String((row as any)?.status || '') === 'paid';
-        let paid = paidInDb;
-        if (!paid) {
-          const { data } = await callFn('check-pakasir-status', { order_id: orderUuid });
-          paid = String(data?.status || '') === 'paid';
-        } else if (!(row as any)?.token_sent_at) {
-          // Sudah paid tapi token belum terkirim → paksa pengiriman sekarang.
-          await callFn('check-pakasir-status', { order_id: orderUuid });
-        }
-        if (paid) {
-          notified = true;
-          if (messageId) await deleteTelegramMessage(chatId, messageId).catch(() => {});
-          await sendTelegram(
-            chatId,
-            '✅ *Pembayaran terkonfirmasi!*\n━━━━━━━━━━━━━━━━━━\n\nLink token & info replay dikirim ke chat ini sekarang.\n\nKalau belum muncul dalam 1 menit, ketik `/token`. 💖',
-          );
-          return;
-        }
-      }
-      if (!notified) {
-        if (messageId) await deleteTelegramMessage(chatId, messageId).catch(() => {});
-        await sendTelegramRich(
-          chatId,
-          '⌛ *QRIS sudah kadaluarsa*\n━━━━━━━━━━━━━━━━━━\n\nBatas waktu 5 menit terlewati, jadi kode QR tadi dihapus.\n\nSilakan lakukan pembelian ulang untuk mendapatkan QRIS baru. 💖',
-          [[{ text: '🎤 Beli Lagi', callback_data: 'menu:show' }]],
-        );
-      }
-    } catch (e) {
-      console.error('watchOrder error:', String(e));
-    }
-  })();
-  try { (globalThis as any).EdgeRuntime?.waitUntil?.(task); } catch { /* ignore */ }
-}
-
 
 async function checkOrder(admin: Admin, chatId: number, orderUuid: string) {
   const { data } = await callFn('check-pakasir-status', { order_id: orderUuid });
@@ -382,11 +244,8 @@ Deno.serve(async (req) => {
         await checkOrder(admin, chatId, data.slice(2));
         return respond();
       }
-      if (data.startsWith('b:')) {
-        const [, type, id] = data.split(':');
-        const kind = type === 's' ? 'show' : type === 'r' ? 'replay' : 'replay_only';
-        await sendTelegram(chatId, '⏳ Membuat QRIS pembayaran…');
-        await createOrderAndSendQr(admin, chatId, kind as any, id);
+      if (isTelegramPurchaseCallback(data)) {
+        await sendTelegramRich(chatId, 'Pembelian Telegram dinonaktifkan. Silakan membeli melalui website.', [[{ text: '🌐 Beli di Website', url: `${SITE}/shows` }]]);
       }
       return respond();
     }
@@ -413,7 +272,7 @@ Deno.serve(async (req) => {
       );
       await sendTelegramRich(
         chatId,
-        `✅ *Berhasil terhubung!*\n\n📱 Nomor: \`${phone}\`\n\nSekarang Anda bisa membeli show langsung di sini. Ketik \`/show\` untuk melihat daftarnya. 💖`,
+        `✅ *Berhasil terhubung!*\n\n📱 Nomor: \`${phone}\`\n\nPembelian hanya melalui website. Ketik \`/show\` untuk melihat daftarnya. 💖`,
         undefined,
         { reply_markup: { remove_keyboard: true } },
       );
@@ -435,12 +294,8 @@ Deno.serve(async (req) => {
             '👋 *Selamat datang di ReplayTime!*',
             '━━━━━━━━━━━━━━━━━━',
             '',
-            'Beli tiket show & replay langsung dari Telegram:',
-            '1️⃣ Ketik `/show` atau `/replay`',
-            '2️⃣ Tekan tombol harga → QRIS muncul (berlaku *5 menit*)',
-            '3️⃣ Bayar → link token & sandi replay dikirim ke chat ini 💖',
-            '',
-            '✅ Tidak perlu daftar atau memberi nomor WhatsApp.',
+            'Pembelian show, replay, dan membership hanya melalui website.',
+            'Pesanan lama dan link akses tetap tersedia melalui /status dan /token.',
             '',
             HELP_TEXT,
           ].join('\n'),
@@ -464,17 +319,7 @@ Deno.serve(async (req) => {
     if (cmd === '/replay') { await listReplays(admin, chatId); return respond(); }
 
     if (cmd === '/beli') {
-      await sendTelegramRich(chatId, [
-        '🛒 *CARA BELI DI TELEGRAM*',
-        '━━━━━━━━━━━━━━━━━━',
-        '1️⃣ Ketik `/show` atau `/replay`',
-        '2️⃣ Tekan tombol harga → bot kirim QRIS',
-        '3️⃣ Bayar dalam *5 menit* (lewat batas, QRIS dihapus)',
-        '4️⃣ Tekan *Saya Sudah Bayar*',
-        '5️⃣ Link token & sandi replay masuk ke chat ini 💖',
-        '',
-        '✅ Tanpa nomor WhatsApp, tanpa pindah aplikasi.',
-      ].join('\n'), [[{ text: '🎤 Lihat Show', callback_data: 'menu:show' }]]);
+      await sendTelegramRich(chatId, 'Pembelian Telegram dinonaktifkan. Silakan membeli melalui website.', [[{ text: '🌐 Beli di Website', url: `${SITE}/shows` }]]);
       return respond();
     }
 
@@ -484,10 +329,10 @@ Deno.serve(async (req) => {
       await sendTelegramRich(chatId, [
         '👤 *AKUN TELEGRAM*',
         '━━━━━━━━━━━━━━━━━━',
-        '✅ Siap membeli — *tanpa perlu nomor WhatsApp*.',
+        'Pembelian hanya melalui website.',
         wa ? `📱 WhatsApp terhubung: \`${wa}\`` : '📱 WhatsApp: belum terhubung (opsional)',
         '',
-        'Semua link token & sandi replay dikirim langsung ke chat ini. 💖',
+        'Link pesanan lama tetap dapat dilihat melalui /token.',
       ].join('\n'), [[{ text: '🎤 Lihat Show', callback_data: 'menu:show' }]]);
       return respond();
     }

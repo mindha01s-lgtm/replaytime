@@ -5,6 +5,7 @@ import { dokuCreateQrisCompat, dokuConfiguration } from './doku.ts';
 // Each call creates a NEW order_id; webhook will deliver token via WhatsApp.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { getBundle } from './bundle.ts';
+import { isTelegramOrderRequest } from './telegram-purchase-policy.ts';
 
 
 
@@ -31,17 +32,17 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    if (!dokuConfiguration().configured) return new Response(JSON.stringify({ error: 'DOKU belum diaktifkan. Hubungi admin untuk pembayaran.' }), { status: 503, headers: corsHeaders });
     const body = await req.json().catch(() => ({}));
+    if (isTelegramOrderRequest(body)) {
+      return new Response(JSON.stringify({ error: 'telegram_purchase_disabled', message: 'Pembelian Telegram dinonaktifkan. Silakan membeli melalui website.' }), { status: 403, headers: corsHeaders });
+    }
+    if (!dokuConfiguration().configured) return new Response(JSON.stringify({ error: 'DOKU belum diaktifkan. Hubungi admin untuk pembayaran.' }), { status: 503, headers: corsHeaders });
     const showId = String(body.show_id ?? '');
     const replayId = String(body.replay_id ?? '');
     const kind = String(body.kind ?? 'show'); // 'show' | 'replay' | 'replay_only'
-    const tgChatId = Number(body.telegram_chat_id ?? 0);
-    // Pembeli lewat Telegram tidak perlu nomor WhatsApp: kami pakai identitas
-    // semu `tg<chat_id>` yang dipetakan ke chat Telegram untuk pengiriman token.
-    const phone = tgChatId ? `tg${tgChatId}` : normalizePhone(String(body.phone ?? ''));
+    const phone = normalizePhone(String(body.phone ?? ''));
 
-    if (!tgChatId && !validPhone(phone)) return new Response(JSON.stringify({ error: 'invalid phone' }), { status: 400, headers: corsHeaders });
+    if (!validPhone(phone)) return new Response(JSON.stringify({ error: 'invalid phone' }), { status: 400, headers: corsHeaders });
     { const wa = await waGuard(phone); if (wa) return new Response(JSON.stringify({ error: wa }), { status: 400, headers: corsHeaders }); }
 
     if (!['show', 'replay', 'replay_only', 'bundle'].includes(kind)) {
@@ -49,15 +50,6 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient((Deno.env.get('SUPABASE_URL') || ''), (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''));
-
-    // Petakan identitas semu Telegram -> chat_id agar pengiriman token otomatis
-    // (webhook DOKU / poller / cek status) menemukan tujuannya.
-    if (tgChatId) {
-      await admin.from('telegram_links').upsert(
-        { phone, chat_id: tgChatId, link_code: `TG${tgChatId}`, linked_at: new Date().toISOString() },
-        { onConflict: 'phone' },
-      );
-    }
 
     const slug = 'doku';
     if (!slug) return new Response(JSON.stringify({ error: 'DOKU belum diaktifkan. Hubungi admin.' }), { status: 500, headers: corsHeaders });

@@ -1,5 +1,10 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Penghematan pembayaran dan dokumen Website B
+- [x] Nonaktifkan pembelian pengguna Telegram termasuk tombol lama dan pembuatan pesanan langsung Pakasir/DOKU; deploy tiga fungsi, uji penolakan 403 pada layanan aktif, pertahankan perintah admin dan pesanan lama. Percakapan bot nyata belum diuji tanpa koneksi Telegram baru.
+- [x] Jadwal pemeriksaan Pakasir jobid 3 terverifikasi */5; tidak ada cron DOKU terpisah, tidak menambah pekerjaan ganda.
+- [x] Dokumen Website B v8 Word dan teks berisi aturan Hanabira/IDN, HLS, akses, pembayaran, dan daftar uji; enam halaman diperiksa, 29 tes lulus. Dokumen tidak menerapkan source B secara otomatis.
+
 ## Perlindungan penonton live
 - [x] Peringatan masuk, deteksi tindakan eksplisit tanpa deteksi ukuran layar/fokus, tiga peringatan, hentikan player sebelum peringatan.
 - [x] Catatan privat identitas akses dan kontrol blokir/buka/reset di live chat admin; penolakan akses server tanpa memblokir pengguna lain token bersama.
