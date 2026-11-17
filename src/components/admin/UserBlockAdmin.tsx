@@ -28,11 +28,12 @@ export default function UserBlockAdmin() {
   const [blocked, setBlocked] = useState<BlockedRow[]>([]);
   const [busy, setBusy] = useState(false);
 
+  const [waOn, setWaOn] = useState(false);
   const loadAll = async () => {
     const host = window.location.host;
-    const { data } = await supabase.from('site_settings').select('key,value').in('key', ['maintenance_mode', 'maintenance_origin', maintenanceKey(host), 'maintenance_message', 'replay_path', 'live_origin', 'main_origin', 'replay_origin', 'link_origin', 'hide_youtube_on_main', 'compact_replay_cards']);
+    const { data } = await supabase.from('site_settings').select('key,value').in('key', ['maintenance_mode', 'maintenance_origin', maintenanceKey(host), 'maintenance_message', 'replay_path', 'live_origin', 'main_origin', 'replay_origin', 'link_origin', 'hide_youtube_on_main', 'compact_replay_cards', 'wa_enabled']);
     const m = Object.fromEntries((data || []).map((r) => [r.key, r.value]));
-    setMode(isMaintenanceHere(m, host)); setMsg(m.maintenance_message || ''); setReplayHost(m.replay_path || 'rply'); setLiveOrigin(m.live_origin || ''); setMainOrigin(m.main_origin || ''); setReplayOrigin(m.replay_origin || ''); setLinkOrigin(m.link_origin || ''); setHideYt(m.hide_youtube_on_main === 'true'); setCompact(m.compact_replay_cards === 'true');
+    setMode(isMaintenanceHere(m, host)); setMsg(m.maintenance_message || ''); setReplayHost(m.replay_path || 'rply'); setLiveOrigin(m.live_origin || ''); setMainOrigin(m.main_origin || ''); setReplayOrigin(m.replay_origin || ''); setLinkOrigin(m.link_origin || ''); setHideYt(m.hide_youtube_on_main === 'true'); setCompact(m.compact_replay_cards === 'true'); setWaOn(m.wa_enabled === 'true');
     const { data: b } = await supabase.from('blocked_users').select('id,user_id,phone,email,reason,created_at').eq('active', true).order('created_at', { ascending: false });
     setBlocked((b || []) as BlockedRow[]);
   };
@@ -144,6 +145,10 @@ export default function UserBlockAdmin() {
             <div className="flex items-center justify-between gap-3">
               <p className="text-xs text-muted-foreground">Kartu replay ringkas — hanya singkatan judul, tanggal, kriteria, line up (tanpa foto), dan tombol beli. Judul asli & foto tidak dihapus; matikan untuk kembali seperti semula.</p>
               <Switch checked={compact} onCheckedChange={async (v) => { if (await setSetting('compact_replay_cards', v ? 'true' : 'false')) { setCompact(v); toast.success(v ? 'Kartu ringkas aktif' : 'Kartu kembali lengkap'); } }} />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-xs text-muted-foreground">Pengiriman WhatsApp (Fonnte). Saat mati, link/token tetap tampil di website dan profil, tetapi tidak dikirim lewat WhatsApp.</p>
+              <Switch checked={waOn} onCheckedChange={async (v) => { if (await setSetting('wa_enabled', v ? 'true' : 'false')) { setWaOn(v); toast.success(v ? 'WhatsApp aktif' : 'WhatsApp dimatikan'); } }} />
             </div>
           </div>
         </CardContent>

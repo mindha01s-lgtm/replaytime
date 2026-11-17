@@ -169,6 +169,13 @@
       "when": 1794884190448,
       "tag": "0023_viewer_capture_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794889336359,
+      "tag": "0024_viewer_auto_block_device_only",
+      "breakpoints": true
     }
   ]
 }

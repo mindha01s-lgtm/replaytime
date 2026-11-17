@@ -3,7 +3,46 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { violationLabel } from '@/lib/viewerSecurityRules';
 import type { Tables } from '@/integrations/supabase/types';
+const KIND_LABEL: Record<string, string> = { record: 'Rekam layar', screenshot: 'Screenshot', right_click: 'Klik kanan' };
+const STATUS_LABEL: Record<string, string> = { pending: 'Menunggu', approved: 'Disetujui', rejected: 'Ditolak', revoked: 'Dicabut' };
+type CaptureRow = { id: string; browser_id: string; show_title: string | null; token_kind: string; access_token: string; phone: string; email: string; name: string; kinds: string[]; reason: string; status: string; created_at: string };
+function CaptureRequests({ showId }: { showId: string }) {
+  const [rows, setRows] = useState<CaptureRow[]>([]);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = async () => {
+    const { data, error: err } = await supabase.rpc('admin_list_capture_requests', { _show: showId || null } as never);
+    if (err) setError('Tidak dapat memuat permintaan.'); else { setError(''); setRows((data || []) as CaptureRow[]); }
+  };
+  useEffect(() => { void load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [showId]);
+  const decide = async (id: string, status: string) => {
+    setBusy(id);
+    const { error: err } = await supabase.rpc('admin_decide_capture_request', { _id: id, _status: status });
+    if (err) setError('Keputusan gagal disimpan.'); else await load();
+    setBusy('');
+  };
+  const origin = window.location.origin;
+  return <div className="space-y-3">
+    {error && <p className="text-sm text-destructive">{error}</p>}
+    {!rows.length && <p className="text-sm text-muted-foreground">Belum ada permintaan izin.</p>}
+    {rows.map(r => <div key={r.id} className="border-b border-border py-3 space-y-1.5 text-sm">
+      <div className="flex justify-between gap-2"><strong className="break-words">{r.name || 'Identitas belum tercatat'}</strong><span className={r.status === 'pending' ? 'text-primary' : 'text-muted-foreground'}>{STATUS_LABEL[r.status] || r.status}</span></div>
+      <p className="break-all text-muted-foreground">{r.phone || 'Nomor belum tercatat'} {r.email}</p>
+      <p className="text-xs text-muted-foreground">Show: {r.show_title || '-'}</p>
+      <p className="break-all select-text font-mono text-xs">Token ({r.token_kind}): {r.access_token || 'Akses sandi / tamu'}</p>
+      {r.access_token && <p className="break-all select-text font-mono text-xs">Link: {origin}/live?t={r.access_token}</p>}
+      <p className="text-xs">Kebutuhan: <strong>{r.kinds.map(k => KIND_LABEL[k] || k).join(', ')}</strong></p>
+      <p className="whitespace-pre-wrap break-words text-xs">Alasan: {r.reason}</p>
+      <p className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB • perangkat {r.browser_id.slice(0, 8)}</p>
+      <div className="flex flex-wrap gap-2">
+        {r.status === 'pending' && <><Button size="sm" disabled={busy === r.id} onClick={() => decide(r.id, 'approved')}>Setujui</Button><Button size="sm" variant="destructive" disabled={busy === r.id} onClick={() => decide(r.id, 'rejected')}>Tolak</Button></>}
+        {r.status === 'approved' && <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => decide(r.id, 'revoked')}>Cabut izin</Button>}
+      </div>
+    </div>)}
+  </div>;
+}
 export default function ViewerSecurityAdmin({ showId = '' }: { showId?: string }) {
+  const [tab, setTab] = useState<'log' | 'requests'>('log');
   const [rows, setRows] = useState<Tables<'viewer_security'>[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -21,8 +60,10 @@ export default function ViewerSecurityAdmin({ showId = '' }: { showId?: string }
     setBusy('');
   };
   return <div className="flex-1 overflow-y-auto p-3 space-y-3">
+    <div className="flex gap-2"><Button size="sm" variant={tab === 'log' ? 'default' : 'outline'} onClick={() => setTab('log')}>Pelanggaran</Button><Button size="sm" variant={tab === 'requests' ? 'default' : 'outline'} onClick={() => setTab('requests')}>Permintaan Izin</Button></div>
+    {tab === 'requests' ? <CaptureRequests showId={showId} /> : <>
     {error && <p className="text-sm text-destructive">{error}</p>}
-    <p className="text-xs text-muted-foreground">Catatan tindakan browser, bukan bukti pasti rekaman. Blokir berlaku pada perangkat, akun, dan token pribadi; token bersama tidak memblokir penonton lain. Penonton keluar paling lambat 15 detik saat koneksi tersedia.</p>
+    <p className="text-xs text-muted-foreground">Catatan tindakan browser, bukan bukti pasti rekaman. Blokir otomatis (3 peringatan) hanya pada perangkat itu; tombol Blokir admin juga mencakup akun dan token pribadi; token bersama tidak memblokir penonton lain. Penonton keluar paling lambat 15 detik saat koneksi tersedia.</p>
     {!rows.length && <p className="text-sm text-muted-foreground">Belum ada tindakan terdeteksi.</p>}
     {rows.map(row => <div key={row.browser_id} className="border-b border-border py-3 space-y-2 text-sm">
       <div className="flex justify-between gap-2"><strong className="break-words">{row.name || 'Identitas belum tercatat'}</strong><span className={row.blocked ? 'text-destructive' : 'text-muted-foreground'}>{row.strike_count}/3 {row.blocked ? 'Diblokir' : ''}</span></div>
@@ -31,5 +72,6 @@ export default function ViewerSecurityAdmin({ showId = '' }: { showId?: string }
       <p className="text-xs text-muted-foreground">{violationLabel(row.last_type)} • {new Date(row.last_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })} WIB</p>
       <div className="flex flex-wrap gap-2"><Button size="sm" variant={row.blocked ? 'outline' : 'destructive'} disabled={busy === row.browser_id} onClick={() => action(row.browser_id, row.blocked ? 'unblock' : 'block')}>{row.blocked ? 'Buka blokir' : 'Blokir'}</Button><Button size="sm" variant="secondary" disabled={busy === row.browser_id} onClick={() => action(row.browser_id, 'reset')}>Reset kesempatan</Button></div>
     </div>)}
+    </>}
   </div>;
 }

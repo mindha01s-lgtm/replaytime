@@ -10,7 +10,10 @@ export async function viewerBlocked(db: any, browser: string, user?: string | nu
       ]);
       if ((show.data?.max_devices ?? member.data?.max_devices ?? 2) > 1) continue;
     }
-    const { data, error } = await db.from('viewer_security').select('browser_id').eq(pair[0], pair[1]).eq('blocked', true).limit(1);
+    let q = db.from('viewer_security').select('browser_id').eq(pair[0], pair[1]).eq('blocked', true);
+    // Blok otomatis (3 peringatan) hanya untuk perangkat itu; akun/token ikut terblokir hanya bila admin memblokir manual.
+    if (pair[0] !== 'browser_id') q = q.not('blocked_by', 'is', null);
+    const { data, error } = await q.limit(1);
     if (error) throw error;
     if (data?.length) return true;
   }
