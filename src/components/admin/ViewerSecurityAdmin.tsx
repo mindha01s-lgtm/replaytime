@@ -42,17 +42,19 @@ function CaptureRequests({ showId }: { showId: string }) {
   </div>;
 }
 export default function ViewerSecurityAdmin({ showId = '' }: { showId?: string }) {
+  const [onlyCurrentShow, setOnlyCurrentShow] = useState(false);
+  const selectedShow = onlyCurrentShow ? showId : '';
   const [tab, setTab] = useState<'log' | 'requests'>('log');
   const [rows, setRows] = useState<Tables<'viewer_security'>[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
   const load = async () => {
     let query = supabase.from('viewer_security').select('*').order('last_at', { ascending: false }).limit(100);
-    if (showId) query = query.eq('show_id', showId);
+    if (selectedShow) query = query.eq('show_id', selectedShow);
     const { data, error: err } = await query;
-    if (err) setError('Tidak dapat memuat catatan.'); else setRows(data || []);
+    if (err) setError('Tidak dapat memuat catatan.'); else { setError(''); setRows(data || []); }
   };
-  useEffect(() => { void load(); const timer = setInterval(load, 5000); return () => clearInterval(timer); }, [showId]);
+  useEffect(() => { void load(); const timer = setInterval(load, 5000); return () => clearInterval(timer); }, [selectedShow]);
   const action = async (browser: string, action: string) => {
     setBusy(browser); setError('');
     const { error: err } = await supabase.rpc('admin_viewer_security_action', { _browser: browser, _action: action });
@@ -60,8 +62,9 @@ export default function ViewerSecurityAdmin({ showId = '' }: { showId?: string }
     setBusy('');
   };
   return <div className="flex-1 overflow-y-auto p-3 space-y-3">
+    {showId && <select aria-label="Cakupan catatan live" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={onlyCurrentShow ? 'current' : 'all'} onChange={e => setOnlyCurrentShow(e.target.value === 'current')}><option value="all">Semua show</option><option value="current">Show yang sedang dipantau</option></select>}
     <div className="flex gap-2"><Button size="sm" variant={tab === 'log' ? 'default' : 'outline'} onClick={() => setTab('log')}>Pelanggaran</Button><Button size="sm" variant={tab === 'requests' ? 'default' : 'outline'} onClick={() => setTab('requests')}>Permintaan Izin</Button></div>
-    {tab === 'requests' ? <CaptureRequests showId={showId} /> : <>
+    {tab === 'requests' ? <CaptureRequests showId={selectedShow} /> : <>
     {error && <p className="text-sm text-destructive">{error}</p>}
     <p className="text-xs text-muted-foreground">Catatan tindakan browser, bukan bukti pasti rekaman. Blokir otomatis (3 peringatan) hanya pada perangkat itu; tombol Blokir admin juga mencakup akun dan token pribadi; token bersama tidak memblokir penonton lain. Penonton keluar paling lambat 15 detik saat koneksi tersedia.</p>
     {!rows.length && <p className="text-sm text-muted-foreground">Belum ada tindakan terdeteksi.</p>}

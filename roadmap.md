@@ -1,5 +1,9 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Catatan live dan permintaan izin tidak terlihat
+- [x] Daftar admin menampilkan semua show secara default, dengan pilihan filter show; daftar langsung tersedia di Live & Buat Link. Satu permintaan asli sudah tersimpan dan sebelumnya tersembunyi oleh filter show monitor.
+- [x] Uji grant unlock-live sah: klik kanan tercatat 1/3, PrintScreen 2/3, F12 3/3 memblokir perangkat uji. Permintaan dan laporan terbaca melalui /adpan pada HP/desktop; 13 tes lulus. Capture-phase dan keyup PrintScreen ditambahkan; capture sistem OS dan interaksi di iframe lintas-domain tetap tidak bisa dideteksi. Data uji dihapus tanpa menyentuh permintaan asli.
+
 ## Tombol peringatan dan privasi menu live
 - [x] Hilangkan hitung mundur; uji menunggu 3 dan 63 detik tidak membuka player, klik Saya mengerti baru lanjut; tombol terlihat pada 414×681.
 - [x] Menu pelanggaran hanya untuk admin terverifikasi dan hilang setelah keluar akun; 12 tes lulus, kebijakan baca server admin-only diperiksa. Browser menguji komponen bersama tanpa grant pembelian nyata; alur token berbayar belum diuji ulang.

@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { RefreshCw } from 'lucide-react';
 import AdminLinkMaker from '@/components/admin/AdminLinkMaker';
+import ViewerSecurityAdmin from '@/components/admin/ViewerSecurityAdmin';
 
 type S = { id: string; title: string; is_live: boolean; show_date: string; show_time: string };
 
@@ -42,6 +43,10 @@ export default function LiveMonitorAdmin() {
           allowFullScreen
         />
       ) : <p className="text-sm text-muted-foreground">Belum ada show aktif.</p>}
+      </section>
+      <section className="space-y-3 border-t border-border pt-5">
+        <h2 className="font-semibold text-base">Pelanggaran & Permintaan Izin</h2>
+        <ViewerSecurityAdmin />
       </section>
       <section className="space-y-3 border-t border-border pt-5">
         <div>

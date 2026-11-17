@@ -108,8 +108,11 @@ export default function LiveViewerGuard({ grant, children, onReady }: { grant: s
       report('right_click', e);
     };
     const keyboard = (e: KeyboardEvent) => { const kind = shortcutViolation(e); if (kind) report(kind, e); };
-    document.addEventListener('contextmenu', context); document.addEventListener('keydown', keyboard);
-    return () => { document.removeEventListener('contextmenu', context); document.removeEventListener('keydown', keyboard); };
+    // Capture phase also receives explicit actions when player/chat controls stop propagation.
+    // Some browsers deliver PrintScreen on keyup only. paused deduplicates keydown + keyup.
+    const keyup = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'printscreen') keyboard(e); };
+    document.addEventListener('contextmenu', context, true); document.addEventListener('keydown', keyboard, true); document.addEventListener('keyup', keyup, true);
+    return () => { document.removeEventListener('contextmenu', context, true); document.removeEventListener('keydown', keyboard, true); document.removeEventListener('keyup', keyup, true); };
   }, [accepted, checked, state.exempt, state.blocked, warning, grant, permitted]);
   if (state.blocked) return <MaintenanceScreen message="Akses Anda diblokir. Hubungi admin untuk peninjauan." />;
   if (warning || !accepted || !checked) return (
