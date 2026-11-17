@@ -1,3 +1,4 @@
+import { waToken, waEnabled } from '../_shared/wa-enabled.ts';
 import { queuePaidSweep } from '../_shared/telegram-admin.ts';
 import { holdForApproval, holdMembershipForApproval } from '../_shared/approval-gate.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
@@ -83,7 +84,7 @@ async function ensurePurchaseToken(admin: ReturnType<typeof createClient>, order
 }
 
 async function sendFonnteOnce(phone: string, message: string, timeoutMs: number) {
-  const token = Deno.env.get('FONNTE_TOKEN');
+  const token = (await waToken());
   if (!token) return { ok: false, data: { error: 'no token' } };
   const target = normalizePhone(phone);
   if (!/^628\d{8,11}$/.test(target)) return { ok: false, data: { error: 'invalid_phone_for_fonnte', target } };
@@ -398,8 +399,10 @@ Deno.serve(async (req) => {
   // This avoids long scans of old unpaid orders that were causing function timeouts.
   const pendingSince = new Date(Date.now() - 2 * 24 * 3600_000).toISOString();
   const unsentSince = new Date(Date.now() - 30 * 24 * 3600_000).toISOString();
+  // WhatsApp nonaktif: jangan memproses ulang antrean pesanan lunas yang belum terkirim.
+  const waOn = await waEnabled();
   const [{ data: paidUnsent, error: paidErr }, { data: pendingOrders, error: pendingErr }] = await Promise.all([
-    admin.from('orders').select('*').eq('status', 'paid').is('token_sent_at', null).gte('created_at', unsentSince).order('paid_at', { ascending: false }).limit(100),
+    waOn ? admin.from('orders').select('*').eq('status', 'paid').is('token_sent_at', null).gte('created_at', unsentSince).order('paid_at', { ascending: false }).limit(100) : Promise.resolve({ data: [] as any[], error: null }),
     admin.from('orders').select('*').eq('status', 'pending').gte('created_at', pendingSince).order('created_at', { ascending: false }).limit(40),
   ]);
   const error = paidErr || pendingErr;

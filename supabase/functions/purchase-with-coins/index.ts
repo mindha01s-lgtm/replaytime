@@ -1,3 +1,4 @@
+import { waToken } from '../_shared/wa-enabled.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
 import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
 // Spend coins to purchase a show or replay. Authenticated only. Atomic debit + token issuance + WhatsApp delivery.
@@ -21,7 +22,7 @@ function validPhone(p: string) { return /^628\d{8,11}$/.test(p); }
 function genToken() { return crypto.randomUUID().replace(/-/g, '').slice(0, 24); }
 
 async function sendFonnteOnce(phone: string, message: string) {
-  const tok = Deno.env.get('FONNTE_TOKEN'); if (!tok) return { ok: false, data: { error: 'no_token' } };
+  const tok = (await waToken()); if (!tok) return { ok: false, data: { error: 'no_token' } };
   const target = normalizePhone(phone);
   if (!/^628\d{8,11}$/.test(target)) return { ok: false, data: { error: 'invalid_phone_for_fonnte', target } };
   const form = new FormData();

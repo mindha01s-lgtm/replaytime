@@ -1,3 +1,4 @@
+import { waToken } from './wa-enabled.ts';
 import { queuePaidSweep } from './telegram-admin.ts';
 import { holdForApproval, holdMembershipForApproval } from './approval-gate.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -78,7 +79,7 @@ async function ensurePurchaseToken(admin: ReturnType<typeof createClient>, order
 }
 
 async function sendFonnteOnce(phone: string, message: string, timeoutMs: number) {
-  const token = Deno.env.get('FONNTE_TOKEN');
+  const token = (await waToken());
   if (!token) return { ok: false, data: { error: 'no token' } };
   const target = normalizePhone(phone);
   if (!/^628\d{8,11}$/.test(target)) return { ok: false, data: { error: 'invalid_phone_for_fonnte', target } };

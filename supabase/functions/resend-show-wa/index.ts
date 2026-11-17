@@ -1,3 +1,4 @@
+import { waToken } from '../_shared/wa-enabled.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
 import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
 // Admin-only: kirim ulang notifikasi WA untuk pembelian SHOW / REPLAY / COIN TOPUP
@@ -20,7 +21,7 @@ function normalizePhone(raw: string) {
 }
 
 async function sendFonnteOnce(phone: string, message: string, timeoutMs: number) {
-  const tok = Deno.env.get('FONNTE_TOKEN');
+  const tok = (await waToken());
   if (!tok) return { ok: false, data: { error: 'no_token' } };
   const target = normalizePhone(phone);
   if (!/^628\d{8,11}$/.test(target)) return { ok: false, data: { error: 'invalid_phone_for_fonnte', target } };

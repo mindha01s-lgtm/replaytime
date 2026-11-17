@@ -162,6 +162,13 @@
       "when": 1794883362840,
       "tag": "0022_index_whatsapp_retry_history",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794884190448,
+      "tag": "0023_viewer_capture_requests",
+      "breakpoints": true
     }
   ]
 }

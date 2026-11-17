@@ -1,3 +1,4 @@
+import { waToken } from '../_shared/wa-enabled.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
 import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
 // Tukar koin untuk membership. Wajib login. Atomic: reserve → debit → finalize → kirim WA.
@@ -20,7 +21,7 @@ const validPhone = (p: string) => /^628\d{8,11}$/.test(p);
 const validEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 
 async function sendFonnteOnce(phone: string, message: string) {
-  const tok = Deno.env.get('FONNTE_TOKEN'); if (!tok) return { ok: false, data: { error: 'no_token' } };
+  const tok = (await waToken()); if (!tok) return { ok: false, data: { error: 'no_token' } };
   const target = normalizePhone(phone);
   if (!/^628\d{8,11}$/.test(target)) return { ok: false, data: { error: 'invalid_phone_for_fonnte', target } };
   const form = new FormData();

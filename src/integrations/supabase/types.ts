@@ -2567,6 +2567,63 @@ export type Database = {
         }
         Relationships: []
       }
+      viewer_capture_requests: {
+        Row: {
+          access_token: string
+          browser_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string
+          id: string
+          kinds: string[]
+          name: string
+          phone: string
+          reason: string
+          show_id: string | null
+          status: string
+          token_id: string | null
+          token_kind: string
+          user_id: string | null
+        }
+        Insert: {
+          access_token?: string
+          browser_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          id?: string
+          kinds?: string[]
+          name?: string
+          phone?: string
+          reason?: string
+          show_id?: string | null
+          status?: string
+          token_id?: string | null
+          token_kind?: string
+          user_id?: string | null
+        }
+        Update: {
+          access_token?: string
+          browser_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string
+          id?: string
+          kinds?: string[]
+          name?: string
+          phone?: string
+          reason?: string
+          show_id?: string | null
+          status?: string
+          token_id?: string | null
+          token_kind?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       viewer_security: {
         Row: {
           access_token: string
@@ -2764,6 +2821,10 @@ export type Database = {
           _replay_info?: string
         }
         Returns: Json
+      }
+      admin_decide_capture_request: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
       }
       admin_delete_membership_proof: { Args: { _id: string }; Returns: string }
       admin_delete_membership_user: {
@@ -3007,6 +3068,25 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      admin_list_capture_requests: {
+        Args: { _show?: string }
+        Returns: {
+          access_token: string
+          browser_id: string
+          created_at: string
+          decided_at: string
+          email: string
+          id: string
+          kinds: string[]
+          name: string
+          phone: string
+          reason: string
+          show_id: string
+          show_title: string
+          status: string
+          token_kind: string
+        }[]
       }
       admin_list_ip_violations: {
         Args: { _limit?: number }

@@ -1,3 +1,4 @@
+import { waToken } from '../_shared/wa-enabled.ts';
 import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
 // Send WhatsApp message via Fonnte. Admin-only.
@@ -18,7 +19,7 @@ function normalizePhone(raw: string) {
 export async function sendFonnte(phone: string, message: string): Promise<{ ok: boolean; data: unknown }> {
   const groupAdmin = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
   message = rewriteReplay(await enrichAccessMessage(groupAdmin, message));
-  const token = Deno.env.get('FONNTE_TOKEN');
+  const token = (await waToken());
   if (!token) return { ok: false, data: { error: 'FONNTE_TOKEN not configured' } };
   const target = normalizePhone(phone);
   if (!/^628\d{8,11}$/.test(target)) return { ok: false, data: { error: 'invalid_phone_for_fonnte', target } };

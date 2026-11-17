@@ -1,3 +1,4 @@
+import { waToken } from './wa-enabled.ts';
 // Cek nomor WhatsApp aktif lewat Fonnte /validate (tanpa OTP).
 export type WaStatus = 'registered' | 'not_registered' | 'unknown';
 const cache = new Map<string, { s: WaStatus; at: number }>();
@@ -6,7 +7,7 @@ export async function checkWaNumber(phone: string): Promise<WaStatus> {
   if (!/^628\d{8,11}$/.test(phone)) return 'not_registered';
   const hit = cache.get(phone);
   if (hit && Date.now() - hit.at < 6 * 3600_000) return hit.s;
-  const token = Deno.env.get('FONNTE_TOKEN');
+  const token = (await waToken());
   if (!token) return 'unknown';
   try {
     const fd = new FormData();
