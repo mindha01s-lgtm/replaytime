@@ -27,6 +27,7 @@ function buildMessage(o: {
   if (o.replayLink) lines.push('', '🎬 *Link Replay:*', o.replayLink);
   if (o.password) lines.push("", `🗝️ *Sandi Replay:* ${o.password}`);
   if (o.replayInfo) lines.push("", "🎞️ *Info Replay*", o.replayInfo);
+  if (o.groupLink) lines.push("", "👥 *Gabung Grup:*", o.groupLink);
   lines.push("", "━━━━━━━━━━━━━━", "✨ Selamat menonton! 💖");
   return lines.join("\n");
 }
