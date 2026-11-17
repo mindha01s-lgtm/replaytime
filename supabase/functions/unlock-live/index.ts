@@ -8,6 +8,7 @@ import { isRequestBlocked } from "../_shared/user-block.ts";
 import { syncShowsWithSforge } from "../_shared/sforge.ts";
 import { samePassword, passwordMonths } from "../_shared/password-rules.ts";
 import { viewerBlocked } from "../_shared/viewer-security.ts";
+import { isShowWithinMembership } from "../_shared/membership-coverage.ts";
 
 // Isi otomatis Server 2/3 dari SForge bila masih kosong (tanpa admin buka dashboard SForge).
 async function autoSforge(supabase: any, show: any) {
@@ -60,7 +61,7 @@ async function bindMembershipDevice(supabase: any, tokenRow: any, browser_id: st
 function membershipInfo(t: any) {
   const max = t.manual_resets_max || 3;
   const used = t.manual_resets_used || 0;
-  return { expires_at: t.expires_at, resets_used: used, resets_max: max, remaining: Math.max(0, max - used), includes_replays: !!t.includes_replays, max_devices: t.max_devices || 1 };
+  return { starts_at: t.starts_at, expires_at: t.expires_at, resets_used: used, resets_max: max, remaining: Math.max(0, max - used), includes_replays: !!t.includes_replays, max_devices: t.max_devices || 1 };
 }
 
 async function verifyMembership(supabase: any, mtoken: string, mpassword: string, browser_id: string, isSilent = false) {
@@ -140,12 +141,20 @@ Deno.serve(async (req) => {
       }
       // Try to enrich with the currently-live show; otherwise fall back to nearest upcoming/active show; otherwise legacy live_config_private.
       let payload: any = null;
-      const { data: liveShow } = await supabase
+      const covers = (sh: any) => !!sh && isShowWithinMembership(sh.show_date, sh.show_time, r.token?.starts_at, r.token?.expires_at);
+      if (show_id) {
+        const { data: asked } = await supabase.from("active_shows").select("show_date,show_time").eq("id", show_id).maybeSingle();
+        if (asked && !covers(asked)) {
+          return json({ valid: false, reason: "show_not_in_membership", ...(memberCred || {}) });
+        }
+      }
+      const { data: liveRows } = await supabase
         .from("active_shows")
         .select("id,title,is_live,live_url,live_type,live_sources,show_date,show_time,idn_show_id,server2_url,server3_url")
         .eq("is_active", true).eq("is_live", true)
         .order("show_date", { ascending: false }).order("show_time", { ascending: false })
-        .limit(1).maybeSingle();
+        .limit(10);
+      const liveShow = (liveRows || []).find((x: any) => show_id ? x.id === show_id : covers(x)) || null;
       if (liveShow) await autoSforge(supabase, liveShow);
       if (liveShow) {
         payload = {
@@ -162,21 +171,22 @@ Deno.serve(async (req) => {
         // Jangan menempel ke show lama yang sudah selesai: ambil show aktif
         // TERDEKAT yang belum lewat (hari ini ke depan) secara menaik.
         const todayWib = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-        let { data: upcoming } = await supabase
-          .from("active_shows")
-          .select("id,title,live_type,live_sources,show_date,show_time,idn_show_id,server2_url,server3_url")
-          .eq("is_active", true)
-          .gte("show_date", todayWib)
-          .order("show_date", { ascending: true }).order("show_time", { ascending: true })
-          .limit(1).maybeSingle();
+        const cols = "id,title,live_type,live_sources,show_date,show_time,idn_show_id,server2_url,server3_url";
+        let upcoming: any = null;
+        if (show_id) {
+          const { data: one } = await supabase.from("active_shows").select(cols).eq("id", show_id).eq("is_active", true).maybeSingle();
+          upcoming = one && covers(one) ? one : null;
+        }
         if (!upcoming) {
-          const { data: latest } = await supabase
-            .from("active_shows")
-            .select("id,title,live_type,live_sources,show_date,show_time,idn_show_id,server2_url,server3_url")
-            .eq("is_active", true)
-            .order("show_date", { ascending: false }).order("show_time", { ascending: false })
-            .limit(1).maybeSingle();
-          upcoming = latest;
+          const { data: ups } = await supabase.from("active_shows").select(cols).eq("is_active", true)
+            .gte("show_date", todayWib)
+            .order("show_date", { ascending: true }).order("show_time", { ascending: true }).limit(30);
+          upcoming = (ups || []).find(covers) || null;
+        }
+        if (!upcoming) {
+          const { data: latest } = await supabase.from("active_shows").select(cols).eq("is_active", true)
+            .order("show_date", { ascending: false }).order("show_time", { ascending: false }).limit(30);
+          upcoming = (latest || []).find(covers) || null;
         }
         if (upcoming) await autoSforge(supabase, upcoming);
         if (upcoming) {
@@ -190,13 +200,8 @@ Deno.serve(async (req) => {
             show_id: upcoming.id,
           };
         } else {
-          const { data: cfg } = await supabase.from("live_config_private").select("*").limit(1).maybeSingle();
-          payload = {
-            valid: true, enabled: !!cfg?.enabled,
-            title: cfg?.title || "Membership", type: cfg?.type || "m3u8",
-            url: cfg?.url || "",
-            sources: Array.isArray(cfg?.sources) ? cfg.sources : [],
-          };
+          // Tidak ada show aktif dalam masa membership: user harus membeli show.
+          return json({ valid: false, reason: "show_not_in_membership", ...(memberCred || {}) });
         }
       }
       const mGrant = await signGrant({
@@ -295,6 +300,9 @@ Deno.serve(async (req) => {
       if (mtoken) {
         const r = await verifyMembership(supabase, mtoken, mpassword || "", browser_id || "", isSilent);
         if (!r.ok) return json({ valid: false, reason: r.reason, pause_message: (r as any).pause_message, package_name: (r as any).package_name });
+        if (!isShowWithinMembership(show.show_date, show.show_time, r.token?.starts_at, r.token?.expires_at)) {
+          return json({ valid: false, reason: "show_not_in_membership" });
+        }
         const bGrant = await signGrant({
           sid: String(show.id),
           idn: String(show.idn_show_id || ""),

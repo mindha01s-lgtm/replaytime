@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { getBrowserId } from '@/lib/browserId';
 import { setShowPurchase } from '@/lib/purchases';
-import { clearMembershipCredentials, saveMembershipCredentials } from '@/lib/membershipAccess';
+import { clearMembershipCredentials, saveMembershipCredentials, saveMembershipPeriod } from '@/lib/membershipAccess';
 import MemberAvatar from '@/components/MemberAvatar';
 import { useAutoHideOnInteraction } from '@/hooks/useAutoHideOnInteraction';
 import { useViewerCount } from '@/hooks/useViewerCount';
@@ -302,6 +302,7 @@ function LiveInner() {
       case 'password_or_token_required': return 'Masukkan sandi atau gunakan link token.';
       case 'multi_device_no_reset': return 'Membership multi-device/publik tidak dapat direset manual.';
       case 'quota_exhausted': return 'Kuota reset manual sudah habis.';
+      case 'show_not_in_membership': return 'Show ini tidak termasuk masa membership Anda, silakan beli show.';
       case 'membership_paused': return 'Akses membership sedang dijeda oleh admin.';
       default: return 'Gagal membuka akses live. Coba muat ulang halaman atau hubungi admin.';
     }
@@ -416,6 +417,7 @@ function LiveInner() {
         if (data.membership) {
           setMembership(data.membership as MembershipInfo);
           if (opts.mtoken) saveMembershipCredentials(opts.mtoken, opts.mpassword || '');
+          if (opts.mtoken) saveMembershipPeriod(opts.mtoken, data.membership.starts_at, data.membership.expires_at);
         }
         if (data.token_kind || data.max_devices) {
           setTokenInfo({ kind: String(data.token_kind || 'personal'), max_devices: Number(data.max_devices || 1) });

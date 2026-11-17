@@ -52,3 +52,18 @@ export function clearMembershipCredentials() {
   }
   try { window.dispatchEvent(new Event(MEMBERSHIP_UPDATED_EVENT)); } catch { /* ignore */ }
 }
+
+// Masa membership (dari server) per token, agar kartu show tahu show mana yang tercakup.
+const PERIOD_KEY = 'replaytime-membership-period';
+export function saveMembershipPeriod(token: string, startsAt?: string | null, expiresAt?: string | null) {
+  if (typeof window === 'undefined' || !token || !startsAt || !expiresAt) return;
+  try {
+    const all = JSON.parse(localStorage.getItem(PERIOD_KEY) || '{}');
+    all[token] = { starts_at: startsAt, expires_at: expiresAt };
+    localStorage.setItem(PERIOD_KEY, JSON.stringify(all));
+  } catch { /* ignore */ }
+}
+export function readMembershipPeriod(token: string): { starts_at: string; expires_at: string } | null {
+  if (typeof window === 'undefined' || !token) return null;
+  try { return JSON.parse(localStorage.getItem(PERIOD_KEY) || '{}')[token] || null; } catch { return null; }
+}

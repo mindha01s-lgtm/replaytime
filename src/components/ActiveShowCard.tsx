@@ -11,7 +11,9 @@ import EmbedPlayer from '@/components/EmbedPlayer';
 import { type ActiveShow, getShowDateTime } from '@/lib/activeShows';
 import { useNavigate } from 'react-router-dom';
 import { getShowPurchase, setShowPurchase, getReplayPurchase, setReplayPurchase } from '@/lib/purchases';
-import { MEMBERSHIP_UPDATED_EVENT, readMembershipCredentials } from '@/lib/membershipAccess';
+import { MEMBERSHIP_UPDATED_EVENT, readMembershipCredentials, readMembershipPeriod } from '@/lib/membershipAccess';
+import { isShowWithinMembership } from '@/lib/membershipCoverage';
+import JoinGroupButton from '@/components/JoinGroupButton';
 import { useActiveMembership } from '@/hooks/useActiveMembership';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -98,7 +100,14 @@ export default function ActiveShowCard({ show, index = 0 }: { show: ActiveShow; 
         const sess = !!sessionStorage.getItem(`replaytime-live-unlocked-${show.id}`);
         const purchase = getShowPurchase(show.id);
         const local = readMembershipCredentials();
-        const membership = local?.token ? local : (accountMembership?.token ? { token: accountMembership.token, password: accountMembership.password } : null);
+        const candidate = local?.token ? local : (accountMembership?.token ? { token: accountMembership.token, password: accountMembership.password } : null);
+        // Membership hanya membuka show yang tayang di dalam masa aktifnya.
+        const period = candidate
+          ? (accountMembership?.token === candidate.token && accountMembership.starts_at && accountMembership.expires_at
+              ? { starts_at: accountMembership.starts_at, expires_at: accountMembership.expires_at }
+              : readMembershipPeriod(candidate.token))
+          : null;
+        const membership = candidate && period && isShowWithinMembership(show.show_date, show.show_time, period.starts_at, period.expires_at) ? candidate : null;
         setPurchasedToken(purchase?.token || '');
         setApproval(getApprovalState(show.id, show.replay_id));
         // Show sudah jadi replay: token show juga membuka replay-nya.
@@ -121,7 +130,17 @@ export default function ActiveShowCard({ show, index = 0 }: { show: ActiveShow; 
       window.removeEventListener('replaytime-purchases-updated', refresh);
       window.removeEventListener(MEMBERSHIP_UPDATED_EVENT, refresh);
     };
-  }, [show.id, show.replay_id, accountMembership?.token]);
+  }, [show.id, show.replay_id, show.show_date, show.show_time, accountMembership?.token, accountMembership?.starts_at, accountMembership?.expires_at]);
+
+  // Link grup hanya dimuat untuk pemilik akses (member dalam masa / pembeli show).
+  const [groupLink, setGroupLink] = useState('');
+  useEffect(() => {
+    if (!membershipToken && !purchasedToken) { setGroupLink(''); return; }
+    let cancelled = false;
+    void supabase.from('active_shows').select('group_link').eq('id', show.id).maybeSingle()
+      .then(({ data }) => { if (!cancelled) setGroupLink(String((data as any)?.group_link || '')); });
+    return () => { cancelled = true; };
+  }, [show.id, membershipToken, purchasedToken]);
 
   // Cross-device sync: if user is logged in, fetch their paid orders for this show
   useEffect(() => {
@@ -301,6 +320,7 @@ export default function ActiveShowCard({ show, index = 0 }: { show: ActiveShow; 
 
 
         {/* Action buttons */}
+        {groupLink && (membershipToken || purchasedToken) && <div className="pt-2"><JoinGroupButton link={groupLink} /></div>}
         {approval && !purchasedToken && !membershipToken ? (
           <PendingApprovalNotice state={approval.state} adminWa={adminWa} itemTitle={show.title} date={show.show_date} orderId={approval.orderId} />
         ) : lockedMode ? (
