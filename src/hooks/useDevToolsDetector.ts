@@ -40,6 +40,8 @@ function shouldSkipDetection(): boolean {
 
 export function useDevToolsDetector(onDetect: () => void) {
   useEffect(() => {
+    // Live protection is handled by LiveViewerGuard; preserve native controls.
+    if (/^\/(live|free)(\/|$)/.test(location.pathname)) return;
     let intervalId: number | undefined;
     let positiveStreak = 0;
 

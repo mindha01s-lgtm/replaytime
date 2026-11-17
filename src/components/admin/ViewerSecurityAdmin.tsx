@@ -22,7 +22,7 @@ export default function ViewerSecurityAdmin({ showId = '' }: { showId?: string }
   };
   return <div className="flex-1 overflow-y-auto p-3 space-y-3">
     {error && <p className="text-sm text-destructive">{error}</p>}
-    <p className="text-xs text-muted-foreground">Catatan tindakan browser, bukan bukti pasti rekaman. Blokir berlaku pada perangkat, akun, dan token yang tercatat; penonton keluar paling lambat 15 detik.</p>
+    <p className="text-xs text-muted-foreground">Catatan tindakan browser, bukan bukti pasti rekaman. Blokir berlaku pada perangkat, akun, dan token pribadi; token bersama tidak memblokir penonton lain. Penonton keluar paling lambat 15 detik saat koneksi tersedia.</p>
     {!rows.length && <p className="text-sm text-muted-foreground">Belum ada tindakan terdeteksi.</p>}
     {rows.map(row => <div key={row.browser_id} className="border-b border-border py-3 space-y-2 text-sm">
       <div className="flex justify-between gap-2"><strong className="break-words">{row.name || 'Identitas belum tercatat'}</strong><span className={row.blocked ? 'text-destructive' : 'text-muted-foreground'}>{row.strike_count}/3 {row.blocked ? 'Diblokir' : ''}</span></div>

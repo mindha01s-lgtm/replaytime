@@ -102,8 +102,10 @@ Deno.serve(async (req) => {
       if (await viewerBlocked(supabase, String(browser_id || ''), auth?.user?.id)) return json({ valid: false, reason: 'security_blocked' });
       const tokens = [token, mtoken].filter(t => typeof t === 'string' && t.length <= 128);
       if (tokens.length) {
-        const { data: blockedAccess } = await supabase.from('viewer_security').select('browser_id').in('access_token', tokens).eq('blocked', true).limit(1);
-        if (blockedAccess?.length) return json({ valid: false, reason: 'security_blocked' });
+        const { data: blockedAccess } = await supabase.from('viewer_security').select('token_id').in('access_token', tokens).eq('blocked', true);
+        for (const row of blockedAccess || []) {
+          if (row.token_id && await viewerBlocked(supabase, '', null, row.token_id)) return json({ valid: false, reason: 'security_blocked' });
+        }
       }
     }
 

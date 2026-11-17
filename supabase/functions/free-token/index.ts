@@ -3,7 +3,8 @@
 // - Terikat sidik jari perangkat (fingerprint) dan hanya berlaku 30 menit.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { GRANT_TTL_FREE } from '../_shared/stream-grant.ts';
+import { GRANT_TTL_FREE, signGrant } from '../_shared/stream-grant.ts';
+import { viewerBlocked } from '../_shared/viewer-security.ts';
 import { cors, generateApiToken, PLAYBACK_URL, X_SEC_KEY, X_TOKEN_ID } from '../_shared/idn-credentials.ts';
 
 Deno.serve(async (req) => {
@@ -16,6 +17,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const showId = String(body?.showId || '').trim();
     const fingerprint = String(body?.fingerprint || '').trim();
+    const browser = String(body?.browser_id || fingerprint).trim();
+    if (browser.length < 6 || browser.length > 128) return json({ error: 'fingerprint_required' }, 400);
     if (!fingerprint || fingerprint.length < 8 || fingerprint.length > 200) {
       return json({ error: 'fingerprint_required' }, 400);
     }
@@ -28,6 +31,7 @@ Deno.serve(async (req) => {
     const { data: settings } = await supabase
       .from('site_settings').select('key,value')
       .in('key', ['free_mode_enabled', 'free_show_id', 'free_duration_minutes', 'free_started_at']);
+    if (await viewerBlocked(supabase, browser)) return json({ error: 'blocked' }, 403);
     const map = Object.fromEntries((settings || []).map((s: any) => [s.key, String(s.value || '')]));
     if (map.free_mode_enabled !== 'true') return json({ error: 'free_off' }, 403);
 
@@ -85,6 +89,7 @@ Deno.serve(async (req) => {
 
     const xApiToken = await generateApiToken(idn);
     return json({
+      grant: await signGrant({ sid: show.id, idn, bid: browser, kind: 'free' }, GRANT_TTL_FREE),
       title: show.title,
       xShowId: idn,
       xTokenId: X_TOKEN_ID,

@@ -29,15 +29,16 @@ export default function LiveViewerGuard({ grant, children }: { grant: string; ch
     let active = true;
     const check = async () => {
       const { data } = await supabase.functions.invoke('viewer-security', { body: { grant, browser_id: getBrowserId(), action: 'status' } });
-      if (!active || !data) return;
+      if (!active) return;
+      if (!data) { setChecked(true); return; }
       setState(data); setChecked(true);
       if (data.blocked) { paused.current = true; setWarning(true); window.dispatchEvent(new CustomEvent('viewer-security-blocked', { detail: true })); }
       if (data.exempt) setAccepted(true);
     };
     try { sessionStorage.setItem('viewer-security-grant', grant); } catch { /* private mode */ }
     void check();
-    const timer = window.setInterval(check, 15000);
-    return () => { active = false; clearInterval(timer); };
+    // MaintenanceGate supplies the shared status poll across all pages.
+    return () => { active = false; };
   }, [grant]);
   useEffect(() => {
     if (!accepted || !checked || state.exempt || state.blocked || warning) return;

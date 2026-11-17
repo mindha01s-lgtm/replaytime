@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { getDeviceFingerprint } from '@/lib/fingerprint';
 import FreeScreenWatermark from '@/components/FreeScreenWatermark';
 import { useViewerCount } from '@/hooks/useViewerCount';
+import LiveViewerGuard from '@/components/LiveViewerGuard';
+import { getBrowserId } from '@/lib/browserId';
 
 const SETTING_KEYS = [
   'free_watermark_enabled',
@@ -47,6 +49,7 @@ const HlsPlayer = lazy(() => import('@/components/HlsPlayer'));
 const LiveChat = lazy(() => import('@/components/LiveChat'));
 
 interface FreeToken {
+  grant?: string;
   title: string;
   xShowId: string;
   freeEndsAt?: string | null;
@@ -81,6 +84,7 @@ function PlayerFallback() {
 }
 
 interface FreeSession {
+  grant: string;
   url: string;
   headers: Record<string, string>;
   title: string;
@@ -104,7 +108,7 @@ export default function Free() {
   const fetchToken = useCallback(async (): Promise<FreeSession> => {
     const fingerprint = await getDeviceFingerprint();
     const { data, error: fnErr } = await supabase.functions.invoke('free-token', {
-      body: { showId, fingerprint },
+      body: { showId, fingerprint, browser_id: getBrowserId() },
     });
     const j = (data || {}) as FreeToken;
     if (fnErr && !j?.playbackUrl) throw new Error((j?.error && REASONS[j.error]) || REASONS.free_off);
@@ -112,6 +116,7 @@ export default function Free() {
     if (!j.playbackUrl || !j.xApiToken) throw new Error('Respon server tidak lengkap.');
     if (j.showId) setActiveShowId(String(j.showId));
     return {
+      grant: j.grant || '',
       url: j.playbackUrl,
       title: j.title || 'Siaran Gratis',
       headers: {
@@ -262,7 +267,7 @@ export default function Free() {
             </div>
           </div>
         ) : session ? (
-          <>
+          <LiveViewerGuard grant={session.grant}>
             <Suspense fallback={<PlayerFallback />}>
               <HlsPlayer
                 key={`free-${nonceRef.current}`}
@@ -290,7 +295,7 @@ export default function Free() {
             <Suspense fallback={null}>
               <LiveChat lite showId={showId} />
             </Suspense>
-          </>
+          </LiveViewerGuard>
         ) : null}
 
         <p className="text-xs text-muted-foreground text-center">
