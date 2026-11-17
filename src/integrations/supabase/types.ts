@@ -2567,6 +2567,84 @@ export type Database = {
         }
         Relationships: []
       }
+      viewer_security: {
+        Row: {
+          access_token: string
+          blocked: boolean
+          blocked_by: string | null
+          browser_id: string
+          email: string
+          last_at: string
+          last_event_id: string | null
+          last_type: string
+          name: string
+          phone: string
+          show_id: string | null
+          strike_count: number
+          token_id: string | null
+          token_kind: string
+          user_id: string | null
+        }
+        Insert: {
+          access_token?: string
+          blocked?: boolean
+          blocked_by?: string | null
+          browser_id: string
+          email?: string
+          last_at?: string
+          last_event_id?: string | null
+          last_type?: string
+          name?: string
+          phone?: string
+          show_id?: string | null
+          strike_count?: number
+          token_id?: string | null
+          token_kind?: string
+          user_id?: string | null
+        }
+        Update: {
+          access_token?: string
+          blocked?: boolean
+          blocked_by?: string | null
+          browser_id?: string
+          email?: string
+          last_at?: string
+          last_event_id?: string | null
+          last_type?: string
+          name?: string
+          phone?: string
+          show_id?: string | null
+          strike_count?: number
+          token_id?: string | null
+          token_kind?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      viewer_security_events: {
+        Row: {
+          browser_id: string
+          created_at: string
+          id: string
+          kind: string
+          show_id: string | null
+        }
+        Insert: {
+          browser_id: string
+          created_at?: string
+          id: string
+          kind: string
+          show_id?: string | null
+        }
+        Update: {
+          browser_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          show_id?: string | null
+        }
+        Relationships: []
+      }
       wa_outbox: {
         Row: {
           created_at: string
@@ -3197,6 +3275,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_viewer_security_action: {
+        Args: { _action: string; _browser: string }
+        Returns: undefined
+      }
       am_i_blocked: { Args: never; Returns: boolean }
       auto_live_sync: { Args: never; Returns: undefined }
       bundle_expiry_for_shows: { Args: { _ids: string[] }; Returns: string }
@@ -3559,6 +3641,22 @@ export type Database = {
       service_provision_review_token: {
         Args: { _id: string; _membership?: boolean }
         Returns: undefined
+      }
+      service_record_viewer_strike: {
+        Args: {
+          _access: string
+          _browser: string
+          _email: string
+          _event: string
+          _kind: string
+          _name: string
+          _phone: string
+          _show: string
+          _token: string
+          _token_kind: string
+          _user: string
+        }
+        Returns: Json
       }
       service_send_live_chat: {
         Args: { _message: Json; _sender: Json }

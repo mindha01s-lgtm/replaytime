@@ -11,6 +11,7 @@ import { clearMembershipCredentials, saveMembershipCredentials } from '@/lib/mem
 import MemberAvatar from '@/components/MemberAvatar';
 import { useAutoHideOnInteraction } from '@/hooks/useAutoHideOnInteraction';
 import { useViewerCount } from '@/hooks/useViewerCount';
+import LiveViewerGuard from '@/components/LiveViewerGuard';
 
 import type { HlsPlayerHandle } from '@/components/HlsPlayer';
 import { TV_ROTATE_MS, getTvSession, renewTvGrant } from '@/lib/tvSession';
@@ -308,6 +309,11 @@ function LiveInner() {
       const { data } = await supabase.functions.invoke('unlock-live', {
         body: { ...opts, browser_id: getBrowserId(), show_id: showId || undefined, silent },
       });
+      if (data?.reason === 'security_blocked') {
+        window.dispatchEvent(new CustomEvent('viewer-security-blocked', { detail: true }));
+        setUnlocked(null);
+        return;
+      }
       // Sandi membership per user diketik langsung: simpan & pindah ke jalur link membership
       // agar perangkat ini selalu otomatis masuk live/replay tanpa sandi lagi.
       if (!opts.mtoken && data?.membership_token) {
@@ -1057,7 +1063,7 @@ function LiveInner() {
           // Initial unlock attempt in flight
           <div className="flex items-center justify-center py-20"><Loader2 className="w-10 h-10 text-primary animate-spin" /></div>
         ) : (
-          <>
+          <LiveViewerGuard grant={unlocked.grant || ''}>
             {liveActive && activeSource ? (
               <>
                 <Suspense fallback={<PlayerFallback />}>
@@ -1219,7 +1225,7 @@ function LiveInner() {
                 </Suspense>
               ) : <ChatIdle />}
             </div>
-          </>
+          </LiveViewerGuard>
         )}
       </div>
     </div>

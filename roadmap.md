@@ -1,5 +1,10 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Perlindungan penonton live
+- [ ] Peringatan masuk, deteksi tindakan eksplisit tanpa deteksi ukuran layar/fokus, tiga peringatan, hentikan player sebelum peringatan.
+- [ ] Catatan privat identitas akses dan kontrol blokir/buka/reset di live chat admin; penolakan akses server.
+- [ ] Deploy dan uji aturan serta alur penonton/admin; Website B memerlukan akses proyek terpisah.
+
 ## Perintah Website A v3
 - [x] Perbaiki DELETE reset massal, konsumsi token show, dan hitungan reseller; fungsi reset/purge lain sudah memiliki WHERE.
 - [x] Samakan pencocokan sandi live/replay dan bulan WIB; sertakan show_id pada semua respons per-show; pertahankan batas akses dan retensi sandi yang ada tanpa memperpanjang token.

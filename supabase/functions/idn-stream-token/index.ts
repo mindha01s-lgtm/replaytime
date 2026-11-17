@@ -7,6 +7,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { bearerFrom, verifyGrant } from '../_shared/stream-grant.ts';
+import { viewerBlocked } from '../_shared/viewer-security.ts';
 import { cors, generateApiToken, PLAYBACK_URL, X_SEC_KEY, X_TOKEN_ID } from '../_shared/idn-credentials.ts';
 
 async function tokenStillValid(claims: { kind?: string; tid?: string; bid?: string; sid?: string }): Promise<boolean> {
@@ -20,6 +21,7 @@ async function tokenStillValid(claims: { kind?: string; tid?: string; bid?: stri
   );
 
   if (bid) {
+    if (await viewerBlocked(supabase, bid, null, tid)) return false;
     const { data: blk } = await supabase
       .from('blocked_browsers').select('id').eq('browser_id', bid).eq('unblocked', false).maybeSingle();
     if (blk) return false;

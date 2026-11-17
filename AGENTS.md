@@ -1,5 +1,7 @@
 # Project Architecture Rules
 
+- Report only trusted explicit live-page context-menu/keyboard actions using verified stream grants; never infer capture from focus, resizing, or debugging heuristics, so ordinary playback is unaffected. Store identities privately and enforce blocks server-side with atomic deduplicated strikes; poll block status without restarting playback.
+
 - Resolve buyer groups through the shared group-link helper: tokens inherit show/package groups unless their nullable override replaces or explicitly removes one, so reseller groups never alter other buyers.
 
 - Store the special-show member in active_shows.featured_member and retrieve it through the existing public column allowlist, so card metadata never requires exposing stream credentials.

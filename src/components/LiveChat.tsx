@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { supabase } from '@/integrations/supabase/client';
 import { getBrowserId } from '@/lib/browserId';
 import { gatherChatCredentials } from '@/lib/chatCredentials';
+import ViewerSecurityAdmin from '@/components/admin/ViewerSecurityAdmin';
 
 interface Msg {
   id: string;
@@ -48,6 +49,7 @@ interface LiveChatProps {
 
 export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [adminView, setAdminView] = useState<'chat' | 'security'>('chat');
   const [pinned, setPinned] = useState<Msg[]>([]);
   const [name, setName] = useState(() => localStorage.getItem('replaytime-name') || '');
   const [text, setText] = useState('');
@@ -359,6 +361,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
       <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-secondary/40">
         <MessageCircle className="w-4 h-4 text-primary" />
         <span className="text-sm font-semibold">Live Chat</span>
+        {isAdmin && <div className="ml-auto flex gap-1"><Button size="sm" variant={adminView === 'chat' ? 'secondary' : 'ghost'} onClick={() => setAdminView('chat')}>Chat</Button><Button size="sm" variant={adminView === 'security' ? 'secondary' : 'ghost'} onClick={() => setAdminView('security')}>Pelanggaran</Button></div>}
         {!isAdmin && name && (
           <button onClick={openChangeName} className="ml-auto inline-flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground">
             <UserCog className="w-3 h-3" /> {name}
@@ -367,6 +370,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
       </div>
 
       {/* Pinned banner */}
+      {isAdmin && adminView === 'security' ? <ViewerSecurityAdmin showId={showId} /> : <>
       {pinned.length > 0 && (
         <div className="px-3 py-2.5 bg-primary/15 border-b-2 border-primary/50 space-y-2 max-h-36 overflow-y-auto shadow-sm">
           {pinned.map(m => (
@@ -504,6 +508,7 @@ export default function LiveChat({ lite = false, showId = '' }: LiveChatProps) {
       </div>
 
       {/* Name modal */}
+      </>}
       <Dialog open={nameModalOpen} onOpenChange={(o) => { if (o || name.trim()) setNameModalOpen(o); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>

@@ -40,7 +40,23 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
   const [mode, setMode] = useState(false);
   const [msg, setMsg] = useState('');
   const [userBlocked, setUserBlocked] = useState(false);
+  const [securityBlocked, setSecurityBlocked] = useState(false);
   const [secretPath, setSecretPath] = useState('rply');
+
+  useEffect(() => {
+    const handle = (event: Event) => setSecurityBlocked((event as CustomEvent<boolean>).detail === true);
+    window.addEventListener('viewer-security-blocked', handle);
+    const check = async () => {
+      const grant = sessionStorage.getItem('viewer-security-grant');
+      if (!grant) return;
+      const { getBrowserId } = await import('@/lib/browserId');
+      const { data } = await supabase.functions.invoke('viewer-security', { body: { grant, browser_id: getBrowserId(), action: 'status' } });
+      if (data) setSecurityBlocked(data.blocked === true);
+    };
+    void check();
+    const timer = window.setInterval(check, 15000);
+    return () => { clearInterval(timer); window.removeEventListener('viewer-security-blocked', handle); };
+  }, []);
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -70,7 +86,7 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
   const open = ALWAYS_OPEN.some((p) => pathname.startsWith(p));
   const isLive = LIVE_PATHS.some((p) => pathname.startsWith(p));
   const isSecretReplay = normPath(pathname) === secretPath;
-  if (!open && userBlocked) return <MaintenanceScreen />;
+  if (!open && (userBlocked || securityBlocked)) return <MaintenanceScreen message={securityBlocked ? 'Akses Anda diblokir. Hubungi admin untuk peninjauan.' : undefined} />;
   if (!open && !isLive && !isSecretReplay && mode) return <MaintenanceScreen message={msg} />;
   return <>{children}</>;
 }

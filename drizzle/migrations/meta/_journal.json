@@ -148,6 +148,13 @@
       "when": 1794401042413,
       "tag": "0020_telegram_admin_bot",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794878832637,
+      "tag": "0021_live_viewer_security",
+      "breakpoints": true
     }
   ]
 }

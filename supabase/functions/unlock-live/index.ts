@@ -6,6 +6,7 @@ import { yearlyPasswordOk } from "../_shared/yearly-password.ts";
 import { isRequestBlocked } from "../_shared/user-block.ts";
 import { syncShowsWithSforge } from "../_shared/sforge.ts";
 import { samePassword, passwordMonths } from "../_shared/password-rules.ts";
+import { viewerBlocked } from "../_shared/viewer-security.ts";
 
 // Isi otomatis Server 2/3 dari SForge bila masih kosong (tanpa admin buka dashboard SForge).
 async function autoSforge(supabase: any, show: any) {
@@ -94,6 +95,17 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL") || '',
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || '',
     );
+
+    if (admin_monitor !== true) {
+      const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      const { data: auth } = await supabase.auth.getUser(jwt);
+      if (await viewerBlocked(supabase, String(browser_id || ''), auth?.user?.id)) return json({ valid: false, reason: 'security_blocked' });
+      const tokens = [token, mtoken].filter(t => typeof t === 'string' && t.length <= 128);
+      if (tokens.length) {
+        const { data: blockedAccess } = await supabase.from('viewer_security').select('browser_id').in('access_token', tokens).eq('blocked', true).limit(1);
+        if (blockedAccess?.length) return json({ valid: false, reason: 'security_blocked' });
+      }
+    }
 
     if (browser_id) {
       const { data: blk } = await supabase
@@ -420,7 +432,7 @@ Deno.serve(async (req) => {
           }
         }
       }
-      return json(okBody);
+      return json({ ...okBody, grant: await signGrant({ sid: '', idn: '', bid: String(browser_id), kind: 'password' }) });
     }
 
     if (password) {
@@ -441,6 +453,7 @@ Deno.serve(async (req) => {
         valid: true, enabled, title: cfg.title, type: cfg.type, url: cfg.url,
         sources: Array.isArray(cfg.sources) ? cfg.sources : [],
         watermark: "RT-PWD",
+        grant: await signGrant({ sid: '', idn: '', bid: String(browser_id || ''), kind: 'password' }),
       });
     }
 
