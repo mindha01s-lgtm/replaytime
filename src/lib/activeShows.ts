@@ -90,8 +90,9 @@ export async function upsertActiveShow(show: Partial<ActiveShow> & { id?: string
   await manageActiveShow('upsert_active_show', { show: rest as Record<string, unknown> });
 }
 
-export async function deleteActiveShow(id: string) {
-  await manageActiveShow('delete_active_show', { id });
+export async function deleteActiveShow(id: string, confirmed = false) {
+  if (!confirmed) throw new Error('Konfirmasi penghapusan show terlebih dahulu.');
+  await manageActiveShow('delete_active_show', { id, confirmed_show_id: id });
 }
 
 export function getShowDateTime(s: ActiveShow): Date {

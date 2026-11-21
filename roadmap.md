@@ -1,5 +1,10 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Pemulihan show 22 November dan konfirmasi hapus
+- [ ] Pulihkan metadata asli show beserta token yang masih sah tanpa mengganti link pembeli — ditemukan 7 token reseller asli untuk show 54316312; menunggu cadangan sebelum penghapusan yang memuat metadata 22 November, cadangan 3 November tidak memuatnya.
+- [x] Ganti konfirmasi bawaan browser dengan dialog judul/tanggal dan peringatan token; 3 tes lulus, pembatalan desktop/HP mempertahankan show asli, show uji terhapus setelah konfirmasi, server menolak hapus tanpa konfirmasi; manage-live diterapkan.
+- [x] Jelaskan unggah cadangan lewat lampiran chat; cadangan harus dibuat sebelum penghapusan, bukan ekspor setelah show hilang.
+
 ## Catatan live dan permintaan izin tidak terlihat
 - [x] Daftar admin menampilkan semua show secara default, dengan pilihan filter show; daftar langsung tersedia di Live & Buat Link. Satu permintaan asli sudah tersimpan dan sebelumnya tersembunyi oleh filter show monitor.
 - [x] Uji grant unlock-live sah: klik kanan tercatat 1/3, PrintScreen 2/3, F12 3/3 memblokir perangkat uji. Permintaan dan laporan terbaca melalui /adpan pada HP/desktop; 13 tes lulus. Capture-phase dan keyup PrintScreen ditambahkan; capture sistem OS dan interaksi di iframe lintas-domain tetap tidak bisa dideteksi. Data uji dihapus tanpa menyentuh permintaan asli.

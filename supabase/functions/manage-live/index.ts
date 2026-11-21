@@ -115,6 +115,7 @@ Deno.serve(async (req) => {
     if (action === "delete_active_show") {
       const id = String(body.id || '');
       if (!id) return json({ error: "Missing show id" }, 400);
+      if (body.confirmed_show_id !== id) return json({ error: "Konfirmasi penghapusan show terlebih dahulu." }, 400);
       const { error } = await admin.from("active_shows").delete().eq("id", id);
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true });

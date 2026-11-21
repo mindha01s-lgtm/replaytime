@@ -145,6 +145,8 @@ export default function Admin() {
     price_show: 0, price_replay: 0, price_show_coins: 0, price_replay_coins: 0, pakasir_amount: 0, replay_id: '', replay_enabled: false, admin_alias: '', short_title: '',
   });
   const [showEditing, setShowEditing] = useState(false);
+  const [deleteShowTarget, setDeleteShowTarget] = useState<ActiveShow | null>(null);
+  const [deletingShow, setDeletingShow] = useState(false);
 
   const refreshActiveShows = () => getActiveShows(true).then(setActiveShows);
 
@@ -212,10 +214,18 @@ export default function Admin() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDeleteShow = async (id: string) => {
-    if (!confirm('Hapus show ini?')) return;
-    try { await deleteActiveShow(id); toast({ title: 'Show dihapus' }); refreshActiveShows(); }
+  const handleDeleteShow = async () => {
+    if (!deleteShowTarget || deletingShow) return;
+    setDeletingShow(true);
+    try {
+      await deleteActiveShow(deleteShowTarget.id, true);
+      toast({ title: 'Show dihapus' });
+      if (showForm.id === deleteShowTarget.id) resetShowForm();
+      setDeleteShowTarget(null);
+      refreshActiveShows();
+    }
     catch (e: any) { toast({ title: 'Gagal', description: e.message, variant: 'destructive' }); }
+    finally { setDeletingShow(false); }
   };
 
 
@@ -1043,7 +1053,7 @@ export default function Admin() {
                           </div>
                           <div className="flex gap-1 shrink-0">
                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleEditShow(s)} title="Edit"><Edit2 className="w-4 h-4" /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => handleDeleteShow(s.id)} title="Hapus"><Trash2 className="w-4 h-4" /></Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteShowTarget(s)} title="Hapus" aria-label={`Hapus show ${s.title}`}><Trash2 className="w-4 h-4" /></Button>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-border/40">
@@ -1702,6 +1712,25 @@ export default function Admin() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!deleteShowTarget} onOpenChange={open => { if (!open && !deletingShow) setDeleteShowTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus show ini?</AlertDialogTitle>
+            <AlertDialogDescription>
+              <span className="block font-semibold text-foreground break-words">{deleteShowTarget?.title}</span>
+              <span className="block mt-1">{deleteShowTarget && new Date(`${deleteShowTarget.show_date}T12:00:00`).toLocaleDateString('id-ID', { dateStyle: 'long' })}</span>
+              <span className="block mt-3">Show dan token terkait akan dihapus. Link penonton tidak lagi dapat digunakan. Tindakan ini tidak dapat dibatalkan.</span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingShow}>Batal</AlertDialogCancel>
+            <Button variant="destructive" disabled={deletingShow} onClick={handleDeleteShow}>
+              <Trash2 className="w-4 h-4 mr-2" />{deletingShow ? 'Menghapus…' : 'Ya, Hapus Show'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {personalTokenReplay && (
         <ReplayPersonalTokensDialog
