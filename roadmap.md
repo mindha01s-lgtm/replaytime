@@ -1,7 +1,8 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
 ## Pemulihan show 22 November dan konfirmasi hapus
-- [ ] Pulihkan metadata asli show beserta token yang masih sah tanpa mengganti link pembeli — ditemukan 7 token reseller asli untuk show 54316312; menunggu cadangan sebelum penghapusan yang memuat metadata 22 November, cadangan 3 November tidak memuatnya.
+- [x] Selamatkan 7 token show 22 November (54316312-4e02-46f9-8c8a-0b930916c97b) ke riwayat privat Token Factory; query mengonfirmasi 7 tautan, tanggal pembuatan, dan kedaluwarsa persis sama dengan catatan asli (23 November 19:00 WIB), tanpa mengaktifkan akses. ID cf38227e yang sebelumnya disebut ternyata untuk 18 November, bukan show yang diminta.
+- [ ] Pulihkan show beserta akses aktif — metadata asli dan konfigurasi siaran 22 November belum tersedia; menunggu cadangan/catatan pengaturan asli pengguna, bukan menyalin show 18 November atau mengarang sumber siaran. Dua tautan admin tercatat di pengiriman tetapi masa kedaluwarsa asli tidak tersedia; jangan terbitkan ulang tanpa verifikasi.
 - [x] Ganti konfirmasi bawaan browser dengan dialog judul/tanggal dan peringatan token; 3 tes lulus, pembatalan desktop/HP mempertahankan show asli, show uji terhapus setelah konfirmasi, server menolak hapus tanpa konfirmasi; manage-live diterapkan.
 - [x] Jelaskan unggah cadangan lewat lampiran chat; cadangan harus dibuat sebelum penghapusan, bukan ekspor setelah show hilang.
 
