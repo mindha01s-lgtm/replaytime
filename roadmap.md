@@ -2,7 +2,7 @@
 
 ## Pemulihan show 22 November dan konfirmasi hapus
 - [x] Selamatkan 7 token show 22 November (54316312-4e02-46f9-8c8a-0b930916c97b) ke riwayat privat Token Factory; query mengonfirmasi 7 tautan, tanggal pembuatan, dan kedaluwarsa persis sama dengan catatan asli (23 November 19:00 WIB), tanpa mengaktifkan akses. ID cf38227e yang sebelumnya disebut ternyata untuk 18 November, bukan show yang diminta.
-- [ ] Pulihkan show beserta akses aktif — metadata asli dan konfigurasi siaran 22 November belum tersedia; menunggu cadangan/catatan pengaturan asli pengguna, bukan menyalin show 18 November atau mengarang sumber siaran. Dua tautan admin tercatat di pengiriman tetapi masa kedaluwarsa asli tidak tersedia; jangan terbitkan ulang tanpa verifikasi.
+- [x] Buat ulang show 22 November pukul 19:00 WIB dengan ID lama atas permintaan pengguna tanpa cadangan; 7 token reseller dan 2 token admin asli dihubungkan kembali (9 tautan persis sama, 1 perangkat, kedaluwarsa 23 November 19:00 WIB). Query memverifikasi seluruh nilai; show tidak aktif dan sumber kosong agar admin melengkapi data tanpa penjualan/siaran tebakan. Tampilan akun admin belum diuji karena akun peminta tidak dapat dicocokkan untuk sesi.
 - [x] Ganti konfirmasi bawaan browser dengan dialog judul/tanggal dan peringatan token; 3 tes lulus, pembatalan desktop/HP mempertahankan show asli, show uji terhapus setelah konfirmasi, server menolak hapus tanpa konfirmasi; manage-live diterapkan.
 - [x] Jelaskan unggah cadangan lewat lampiran chat; cadangan harus dibuat sebelum penghapusan, bukan ekspor setelah show hilang.
 
