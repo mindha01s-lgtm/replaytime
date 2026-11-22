@@ -1,3 +1,5 @@
+import { getBrowserId } from '@/lib/browserId';
+import { purchaseAllowed } from '@/lib/purchaseAccess';
 import { useEffect, useRef, useState } from 'react';
 import WaPhoneNotice from '@/components/WaPhoneNotice';
 import { checkWaNumber, waBlocksPurchase, type WaCheckStatus } from '@/lib/waCheck';
@@ -65,6 +67,8 @@ export default function Koin() {
 
   const startTopup = async (pkg: Pkg) => {
     const norm = normalizePhone(phone);
+    try { if (!await purchaseAllowed(norm)) return; }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!/^62\d{8,13}$/.test(norm)) { toast.error('Nomor WhatsApp tidak valid'); return; }
     setWaStatus('checking');
     const wa = await checkWaNumber(norm);
@@ -74,7 +78,7 @@ export default function Koin() {
     setPickedPkg(pkg); setTopupOpen(true); setPaid(false); setQrDataUrl(''); setOrderId(null);
     setCreating(true);
     try {
-      const { data, error } = await supabase.functions.invoke('create-coin-topup', { body: { package_id: pkg.id, phone: norm } });
+      const { data, error } = await supabase.functions.invoke('create-coin-topup', { body: { package_id: pkg.id, phone: norm, browser_id: getBrowserId() } });
       if (error) throw error;
       const r: any = data;
       if (!r?.ok) throw new Error(r?.error || 'gagal');

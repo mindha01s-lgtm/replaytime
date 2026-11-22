@@ -1,3 +1,5 @@
+import { getBrowserId } from '@/lib/browserId';
+import { purchaseAllowed } from '@/lib/purchaseAccess';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
@@ -239,6 +241,8 @@ export default function BuyShowDialog({ open, onOpenChange, showId = '', showTit
   const handleCreate = async () => {
     // QRIS tidak wajib login — siapa pun yang punya nomor HP boleh membayar.
     const norm = normalizePhone(phone);
+    try { if (!await purchaseAllowed(norm)) return; }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!/^628\d{8,11}$/.test(norm)) {
       toast.error('Nomor WhatsApp tidak valid. Contoh: 0812xxxx');
       return;
@@ -259,6 +263,7 @@ export default function BuyShowDialog({ open, onOpenChange, showId = '', showTit
       const { data, error } = await supabase.functions.invoke('create-pakasir-order', {
         body: {
           phone: norm,
+          browser_id: getBrowserId(),
           show_id: (kind === 'replay_only' || kind === 'bundle') ? undefined : showId,
           replay_id: replayId || undefined,
           item_title: itemTitle,
@@ -302,6 +307,8 @@ export default function BuyShowDialog({ open, onOpenChange, showId = '', showTit
   };
 
   const handleCoinPurchase = async () => {
+    try { if (!await purchaseAllowed(normalizePhone(phone))) return; }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!user) {
       toast.error('Login dulu untuk membeli dengan koin.');
       navigate('/auth?redirect=' + encodeURIComponent(window.location.pathname));
@@ -320,6 +327,7 @@ export default function BuyShowDialog({ open, onOpenChange, showId = '', showTit
       const { data, error } = await supabase.functions.invoke('purchase-with-coins', {
         body: {
           phone: norm,
+          browser_id: getBrowserId(),
           show_id: (kind === 'replay_only' || kind === 'bundle') ? undefined : showId,
           replay_id: replayId || undefined,
           item_title: itemTitle,

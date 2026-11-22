@@ -1,3 +1,4 @@
+import { isRequestBlocked } from '../_shared/user-block.ts';
 import { verifyReseller } from '../_shared/reseller-verify.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
@@ -29,6 +30,8 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!url || !key) return json({ ok: false, error: "Layanan chat belum tersedia" }, 503);
     const supabase = createClient(url, key);
+
+    if (await isRequestBlocked(supabase, req, { tokens: [credToken, credMtoken, credBtoken], password: credPw, browser: browser_id })) return json({ ok: false, error: "Akses Anda diblokir oleh admin." }, 403);
 
     // Tolak browser yang diblokir
     const { data: blocked } = await supabase

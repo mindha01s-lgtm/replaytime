@@ -8,6 +8,8 @@
 // `t` adalah grant HMAC dari unlock-live / tv-pair. Umur maksimum 6 jam.
 
 import { verifyGrant } from '../_shared/stream-grant.ts';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { streamBlocked } from '../_shared/stream-block.ts';
 import { generateApiToken, PLAYBACK_URL, X_SEC_KEY, X_TOKEN_ID } from '../_shared/idn-credentials.ts';
 
 const CORS = {
@@ -36,6 +38,13 @@ Deno.serve(async (req) => {
   const claims = await verifyGrant(t);
   if (!claims?.idn) {
     return new Response('unauthorized', { status: 401, headers: CORS });
+  }
+
+  try {
+    const db = createClient(Deno.env.get('SUPABASE_URL') || '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
+    if (await streamBlocked(db, claims)) return new Response('blocked', { status: 403, headers: CORS });
+  } catch {
+    return new Response('access_check_unavailable', { status: 503, headers: CORS });
   }
 
   let upstream: string;

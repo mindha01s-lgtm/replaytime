@@ -176,6 +176,20 @@
       "when": 1794889336359,
       "tag": "0024_viewer_auto_block_device_only",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795345975976,
+      "tag": "0025_admin_block_access_and_purchases",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795346115894,
+      "tag": "0026_block_active_stream_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,10 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Blokir admin dan semua pembelian
+- [x] Satukan pemeriksaan blokir akun, nomor, perangkat dan identitas token di server; tolak QRIS/koin/show/replay/bundel/membership sebelum transaksi. Tambahkan pengaman database pesanan dan pengurangan koin, serta validasi grant IDN/TV/Cast yang sudah terbit; 16 fungsi diterapkan, pembayaran historis tetap direkonsiliasi.
+- [x] Tutup seluruh halaman untuk pengguna terblokir tanpa pengecualian halaman login; periksa ulang saat berpindah halaman dan setiap 15 detik. Pembelian QRIS statis juga memeriksa akses sebelum menampilkan QR.
+- [x] Akun admin sementara memblokir dirinya lewat halaman Manajemen User; /auth, /koin, /membership, /live, /shows tertutup; kelima fungsi pembelian menolak 403 meski memakai nomor lain. Pembelian tamu dengan nomor lokal/+62 terblokir ditolak; buka blokir memulihkan Koin Saya, desktop/ponsel diperiksa. Seluruh 119 tes awal lulus; tambahan tiga tes grant dijalankan terpisah. Tidak menguji pembayaran uang nyata atau siaran TV fisik.
+
 ## Pemulihan show 22 November dan konfirmasi hapus
 - [x] Selamatkan 7 token show 22 November (54316312-4e02-46f9-8c8a-0b930916c97b) ke riwayat privat Token Factory; query mengonfirmasi 7 tautan, tanggal pembuatan, dan kedaluwarsa persis sama dengan catatan asli (23 November 19:00 WIB), tanpa mengaktifkan akses. ID cf38227e yang sebelumnya disebut ternyata untuk 18 November, bukan show yang diminta.
 - [x] Buat ulang show 22 November pukul 19:00 WIB dengan ID lama atas permintaan pengguna tanpa cadangan; 7 token reseller dan 2 token admin asli dihubungkan kembali (9 tautan persis sama, 1 perangkat, kedaluwarsa 23 November 19:00 WIB). Query memverifikasi seluruh nilai; show tidak aktif dan sumber kosong agar admin melengkapi data tanpa penjualan/siaran tebakan. Tampilan akun admin belum diuji karena akun peminta tidak dapat dicocokkan untuk sesi.

@@ -8,6 +8,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { bearerFrom, verifyGrant } from '../_shared/stream-grant.ts';
 import { viewerBlocked } from '../_shared/viewer-security.ts';
+import { streamBlocked } from '../_shared/stream-block.ts';
 import { cors, generateApiToken, PLAYBACK_URL, X_SEC_KEY, X_TOKEN_ID } from '../_shared/idn-credentials.ts';
 
 async function tokenStillValid(claims: { kind?: string; tid?: string; bid?: string; sid?: string }): Promise<boolean> {
@@ -20,6 +21,7 @@ async function tokenStillValid(claims: { kind?: string; tid?: string; bid?: stri
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
   );
 
+  if (await streamBlocked(supabase, claims)) return false;
   if (bid) {
     if (await viewerBlocked(supabase, bid, null, tid)) return false;
     const { data: blk } = await supabase

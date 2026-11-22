@@ -1,3 +1,5 @@
+import { getBrowserId } from '@/lib/browserId';
+import { purchaseAllowed } from '@/lib/purchaseAccess';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import WaPhoneNotice from '@/components/WaPhoneNotice';
@@ -183,6 +185,8 @@ export default function Membership() {
     if (!picked) return;
     const e = email.trim().toLowerCase();
     const ph = normalizePhone(phone);
+    try { if (!await purchaseAllowed(ph)) return; }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { toast.error('Email tidak valid'); return; }
     if (!/^62\d{8,13}$/.test(ph)) { toast.error('Nomor WhatsApp tidak valid'); return; }
     setWaStatus('checking');
@@ -205,7 +209,7 @@ export default function Membership() {
         }
 
         const { data, error } = await supabase.functions.invoke('purchase-membership-with-coins', {
-          body: { package_id: picked.id, email: e, phone: ph },
+          body: { package_id: picked.id, email: e, phone: ph, browser_id: getBrowserId() },
         });
         if (error) throw error;
         const r: any = data;
@@ -217,7 +221,7 @@ export default function Membership() {
         toast.success('Membership aktif! Cek WhatsApp untuk detail.');
       } else {
         const { data, error } = await supabase.functions.invoke('create-membership-order', {
-          body: { package_id: picked.id, email: e, phone: ph },
+          body: { package_id: picked.id, email: e, phone: ph, browser_id: getBrowserId() },
         });
         if (error) throw error;
         const r: any = data;

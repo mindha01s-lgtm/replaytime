@@ -1,3 +1,4 @@
+import { isRequestBlocked } from '../_shared/user-block.ts';
 // Mode gratis: menerbitkan kredensial playback IDN untuk halaman /free.
 // - Hanya aktif bila admin menyalakan `free_mode_enabled` dan show cocok dengan `free_show_id`.
 // - Terikat sidik jari perangkat (fingerprint) dan hanya berlaku 30 menit.
@@ -27,6 +28,8 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
+
+    if (await isRequestBlocked(supabase, req, { browser })) return json({ error: "blocked" }, 403);
 
     const { data: settings } = await supabase
       .from('site_settings').select('key,value')

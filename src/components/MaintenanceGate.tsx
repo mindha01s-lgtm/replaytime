@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAdminWa } from '@/hooks/useAdminWa';
 import { Button } from '@/components/ui/button';
 import { isMaintenanceHere, maintenanceKey } from '@/lib/maintenance';
+import { getBrowserId } from '@/lib/browserId';
 
 // Halaman yang tetap bisa dibuka saat Mode Perbaikan aktif.
 const LIVE_PATHS = ['/live', '/kunci', '/free', '/tv', '/reseller'];
@@ -36,10 +37,11 @@ export function MaintenanceScreen({ message }: { message?: string }) {
 }
 
 export default function MaintenanceGate({ children }: { children: React.ReactNode }) {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [mode, setMode] = useState(false);
   const [msg, setMsg] = useState('');
   const [userBlocked, setUserBlocked] = useState(false);
+  const [accessChecked, setAccessChecked] = useState(false);
   const [securityBlocked, setSecurityBlocked] = useState(false);
   const [secretPath, setSecretPath] = useState('rply');
 
@@ -59,6 +61,30 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    let running = false;
+    const check = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const params = new URLSearchParams(search);
+        const { data, error } = await supabase.functions.invoke('website-access', { body: {
+          browser_id: getBrowserId(), token: params.get('t') || params.get('token'),
+          mtoken: params.get('mtoken'), btoken: params.get('bt'),
+        } });
+        if (!cancelled && !error && typeof data?.blocked === 'boolean') {
+          setUserBlocked(data.blocked);
+          setAccessChecked(true);
+        }
+      } finally { running = false; }
+    };
+    void check();
+    const timer = window.setInterval(check, 15000);
+    const { data: subscription } = supabase.auth.onAuthStateChange(() => { setTimeout(check, 0); });
+    return () => { cancelled = true; clearInterval(timer); subscription.subscription.unsubscribe(); };
+  }, [pathname, search]);
+
+  useEffect(() => {
     const loadSettings = async () => {
       const host = window.location.host;
       const { data } = await supabase.from('site_settings').select('key,value').in('key', ['maintenance_mode', 'maintenance_message', 'maintenance_origin', 'replay_path', maintenanceKey(host)]);
@@ -68,25 +94,19 @@ export default function MaintenanceGate({ children }: { children: React.ReactNod
       setMsg(m.maintenance_message || '');
       setSecretPath(normPath(m.replay_path || '') || 'rply');
     };
-    const checkUser = async () => {
-      const { data: s } = await supabase.auth.getSession();
-      if (!s.session) { setUserBlocked(false); return; }
-      const { data } = await supabase.rpc('am_i_blocked');
-      setUserBlocked(data === true);
-    };
-    loadSettings(); checkUser();
+    loadSettings();
     const ch = supabase.channel('maintenance-settings')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, loadSettings)
       .subscribe();
-    const { data: sub } = supabase.auth.onAuthStateChange(() => { setTimeout(checkUser, 0); });
-    const iv = window.setInterval(() => { loadSettings(); checkUser(); }, 60000);
-    return () => { supabase.removeChannel(ch); sub.subscription.unsubscribe(); window.clearInterval(iv); };
+    const iv = window.setInterval(loadSettings, 60000);
+    return () => { supabase.removeChannel(ch); window.clearInterval(iv); };
   }, []);
 
   const open = ALWAYS_OPEN.some((p) => pathname.startsWith(p));
   const isLive = LIVE_PATHS.some((p) => pathname.startsWith(p));
   const isSecretReplay = normPath(pathname) === secretPath;
-  if (!open && (userBlocked || securityBlocked)) return <MaintenanceScreen message={securityBlocked ? 'Akses Anda diblokir. Hubungi admin untuk peninjauan.' : undefined} />;
+  if (userBlocked || securityBlocked) return <MaintenanceScreen message="Akses Anda diblokir oleh admin. Hubungi admin untuk peninjauan." />;
+  if (!accessChecked) return <div className="min-h-screen bg-background" aria-busy="true" />;
   if (!open && !isLive && !isSecretReplay && mode) return <MaintenanceScreen message={msg} />;
   return <>{children}</>;
 }

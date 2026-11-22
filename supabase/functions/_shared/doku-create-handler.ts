@@ -1,3 +1,4 @@
+import { isRequestBlocked } from './user-block.ts';
 import { waGuard } from './wa-check.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { dokuCreateQrisCompat, dokuConfiguration } from './doku.ts';
@@ -50,6 +51,9 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient((Deno.env.get('SUPABASE_URL') || ''), (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''));
+    if (await isRequestBlocked(admin, req, { phone, email: body.email, browser: body.browser_id })) {
+      return new Response(JSON.stringify({ error: 'buyer_blocked', message: 'Akses Anda diblokir oleh admin. Pembelian tidak diizinkan.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     const slug = 'doku';
     if (!slug) return new Response(JSON.stringify({ error: 'DOKU belum diaktifkan. Hubungi admin.' }), { status: 500, headers: corsHeaders });

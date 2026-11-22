@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ''
     );
 
-    if (await isRequestBlocked(supabase, req, { tokens: [mtoken], password: password || mpassword })) {
+    if (await isRequestBlocked(supabase, req, { tokens: [mtoken], password: password || mpassword, browser: browser_id })) {
       return json({ valid: false, reason: "maintenance", message: "Website dalam perbaikan" });
     }
 

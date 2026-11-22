@@ -1,3 +1,4 @@
+import { isRequestBlocked } from '../_shared/user-block.ts';
 import { waToken } from '../_shared/wa-enabled.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
 import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
@@ -85,6 +86,9 @@ Deno.serve(async (req) => {
     if (!validPhone(phone)) return new Response(JSON.stringify({ error: 'invalid_phone' }), { status: 400, headers: corsHeaders });
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    if (await isRequestBlocked(admin, req, { phone, email: body.email, browser: body.browser_id })) {
+      return new Response(JSON.stringify({ error: 'buyer_blocked', message: 'Akses Anda diblokir oleh admin. Pembelian tidak diizinkan.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     // Reserve
     const { data: rsv, error: rerr } = await admin.rpc('reserve_membership_slot', {

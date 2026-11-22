@@ -1,3 +1,4 @@
+import { isRequestBlocked } from '../_shared/user-block.ts';
 import { waGuard } from '../_shared/wa-check.ts';
 import { pakasirCreateQrisCompat } from '../_shared/pakasir.ts';
 // Reserve sebuah slot membership lalu buat QRIS pakasir. Guest OK untuk QRIS (login opsional).
@@ -49,6 +50,9 @@ Deno.serve(async (req) => {
 
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    if (await isRequestBlocked(admin, req, { phone, email: body.email, browser: body.browser_id })) {
+      return new Response(JSON.stringify({ error: 'buyer_blocked', message: 'Akses Anda diblokir oleh admin. Pembelian tidak diizinkan.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
     const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
     const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
     if (!slug) return new Response(JSON.stringify({ error: 'pakasir_not_configured' }), { status: 500, headers: corsHeaders });

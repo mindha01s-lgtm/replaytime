@@ -3718,6 +3718,15 @@ export type Database = {
         }[]
       }
       rotate_membership_passwords: { Args: never; Returns: number }
+      service_buyer_blocked: {
+        Args: {
+          _browser?: string
+          _email?: string
+          _phone?: string
+          _user_id?: string
+        }
+        Returns: boolean
+      }
       service_provision_review_token: {
         Args: { _id: string; _membership?: boolean }
         Returns: undefined
@@ -3741,6 +3750,10 @@ export type Database = {
       service_send_live_chat: {
         Args: { _message: Json; _sender: Json }
         Returns: Json
+      }
+      service_stream_blocked: {
+        Args: { _browser: string; _token_id?: string }
+        Returns: boolean
       }
       show_start_at: { Args: { _show_id: string }; Returns: string }
       sync_show_bundle: { Args: never; Returns: undefined }

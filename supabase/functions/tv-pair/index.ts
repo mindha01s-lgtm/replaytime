@@ -7,6 +7,8 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { signGrant, verifyGrant } from '../_shared/stream-grant.ts';
+import { streamBlocked } from '../_shared/stream-block.ts';
+import { isRequestBlocked } from '../_shared/user-block.ts';
 
 const cors = (origin: string | null) => ({
   'Access-Control-Allow-Origin': origin || '*',
@@ -36,6 +38,8 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
+    if (await isRequestBlocked(supabase, req, { browser: body.browser_id })) return json({ error: 'buyer_blocked' }, 403);
+
     if (action === 'create') {
       const payload = body?.payload;
       if (!payload || typeof payload !== 'object') return json({ error: 'payload_required' }, 400);
@@ -50,6 +54,11 @@ Deno.serve(async (req) => {
         return json({ error: 'live_grant_required' }, 400);
       }
       const raw = JSON.stringify(payload);
+      if (!isReplay) {
+        const claims = await verifyGrant(String(replayPayload.grant || ''));
+        if (!claims) return json({ error: 'unauthorized' }, 401);
+        if (await streamBlocked(supabase, claims)) return json({ error: 'buyer_blocked' }, 403);
+      }
       if (raw.length > 20000) return json({ error: 'payload_too_large' }, 400);
 
       const showId = String(body?.show_id || '').slice(0, 64);
@@ -83,6 +92,8 @@ Deno.serve(async (req) => {
       if (!data) return json({ error: 'not_found' }, 404);
       if (data.used_at) return json({ error: 'used' }, 410);
       if (new Date(data.expires_at).getTime() < Date.now()) return json({ error: 'expired' }, 410);
+      const storedGrant = await verifyGrant(String(data.payload?.grant || ''));
+      if (storedGrant && await streamBlocked(supabase, storedGrant)) return json({ error: 'buyer_blocked' }, 403);
 
       await supabase.from('tv_pair_codes')
         .update({ used_at: new Date().toISOString() })
@@ -120,6 +131,7 @@ Deno.serve(async (req) => {
 
       const c = (s.claims || {}) as Record<string, string>;
       if (!c.sid || !c.idn) return json({ error: 'session_invalid' }, 403);
+      if (await streamBlocked(supabase, c)) return json({ error: 'buyer_blocked' }, 403);
       const grant = await signGrant(
         { sid: c.sid, idn: c.idn, bid: c.bid || '', kind: (c.kind as any) || 'show', tid: c.tid },
         TV_GRANT_TTL,
@@ -133,6 +145,7 @@ Deno.serve(async (req) => {
       const grant = String(body?.grant || '');
       const claims = await verifyGrant(grant);
       if (!claims?.idn) return json({ error: 'unauthorized' }, 401);
+      if (await streamBlocked(supabase, claims)) return json({ error: 'buyer_blocked' }, 403);
 
       const castGrant = await signGrant(
         { sid: claims.sid, idn: claims.idn, bid: claims.bid, kind: claims.kind, tid: claims.tid },

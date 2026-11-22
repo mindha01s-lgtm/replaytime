@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
       if (blk) return json({ valid: false, reason: "blocked" });
     }
 
-    if (admin_monitor !== true && reseller_monitor !== true && await isRequestBlocked(supabase, req, { tokens: [token, mtoken], password: password || mpassword })) {
+    if (admin_monitor !== true && reseller_monitor !== true && await isRequestBlocked(supabase, req, { tokens: [token, mtoken], password: password || mpassword, browser: browser_id })) {
       return json({ valid: false, reason: "maintenance", message: "Website dalam perbaikan" });
     }
 

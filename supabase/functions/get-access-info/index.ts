@@ -1,3 +1,4 @@
+import { isRequestBlocked } from '../_shared/user-block.ts';
 import { resolveGroupLink, membershipGroupLink, appendGroupLink } from '../_shared/group-link.ts';
 import { primeReplayHost, rewriteReplay } from '../_shared/replay-origin.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -47,6 +48,8 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    if (await isRequestBlocked(admin, req, { tokens: [token, mtoken], browser: body.browser_id })) return json({ ok: false, reason: "maintenance" }, 403);
 
     const { data: settings } = await admin
       .from("site_settings").select("key,value").eq("key", "site_origin").maybeSingle();
