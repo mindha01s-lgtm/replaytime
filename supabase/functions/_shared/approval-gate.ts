@@ -4,7 +4,7 @@
 // Approval sets status 'paid' and delegates to check-pakasir-status to finalize.
 // deno-lint-ignore-file no-explicit-any
 
-export const GATED_KINDS = new Set(['show', 'bundle']);
+export const GATED_KINDS = new Set(['show', 'bundle', 'coin_topup']);
 
 export function isGatedOrder(order: any): boolean {
   return !!order && GATED_KINDS.has(String(order.kind || '')) && order.status !== 'paid';
@@ -19,12 +19,13 @@ export async function approvalModeOn(admin: any): Promise<boolean> {
 export async function holdForApproval(admin: any, order: any, source = 'gateway'): Promise<boolean> {
   if (!isGatedOrder(order)) return false;
   if (order.status === 'awaiting_approval' || order.status === 'rejected') return true;
-  if (!(await approvalModeOn(admin))) return false;
-  await admin.from('orders').update({ status: 'awaiting_approval', paid_at: new Date().toISOString() }).eq('id', order.id);
+  if (order.kind !== 'coin_topup' && !(await approvalModeOn(admin))) return false;
+  const { error: updateError } = await admin.from('orders').update({ status: 'awaiting_approval', paid_at: new Date().toISOString() }).eq('id', order.id);
+  if (updateError) throw updateError;
   order.status = 'awaiting_approval';
   const { data: existing } = await admin.from('membership_payment_proofs').select('id').eq('show_order_id', order.id).maybeSingle();
   if (!existing) {
-    await admin.from('membership_payment_proofs').insert({
+    const { error: proofError } = await admin.from('membership_payment_proofs').insert({
       show_order_id: order.id,
       user_id: order.user_id || null,
       phone: order.user_phone || '',
@@ -36,7 +37,9 @@ export async function holdForApproval(admin: any, order: any, source = 'gateway'
       handled: false,
       expires_at: new Date(Date.now() + 14 * 86400_000).toISOString(),
     });
+    if (proofError) throw proofError;
   }
+  if (order.kind === 'coin_topup') return true;
   const { error: tokenError } = await admin.rpc('service_provision_review_token', { _id: order.id, _membership: false });
   if (tokenError) throw tokenError;
   return true;

@@ -307,7 +307,7 @@ export default function BuyShowDialog({ open, onOpenChange, showId = '', showTit
   };
 
   const handleCoinPurchase = async () => {
-    try { if (!await purchaseAllowed(normalizePhone(phone))) return; }
+    try { if (!await purchaseAllowed(normalizePhone(phone), true)) return; }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!user) {
       toast.error('Login dulu untuk membeli dengan koin.');

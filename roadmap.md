@@ -1,5 +1,11 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Nomor pembeli dan persetujuan top-up
+- [x] Larang nomor admin di semua pembelian, wajibkan nomor akun untuk top-up dan pembelian koin; pengaman server dan database, nomor admin tidak dapat dipakai sebagai nomor profil non-admin.
+- [x] Blokir satu akun non-admin yang terbukti top-up memakai nomor admin dan cabut token show/replay/bundel miliknya; query mengonfirmasi blokir aktif dan nol token show yang belum dicabut, admin asli tidak disentuh.
+- [x] Top-up selalu menunggu persetujuan di Bukti Transaksi, kredit atomik sekali saja; Koin Saya menampilkan pending setelah muat ulang dan saldo baru setelah disetujui, tombol admin khusus top-up.
+- [x] Uji pembeli dan admin sementara: saldo 0 sebelum persetujuan, 3 setelah tombol Setujui Top-up Koin, persetujuan ulang tetap 3; nomor admin dan nomor lain ditolak 403. Desktop/ponsel diperiksa, 127 tes lulus, 14 fungsi diterapkan; data uji dihapus. Tidak melakukan pembayaran uang nyata.
+
 ## Blokir admin dan semua pembelian
 - [x] Satukan pemeriksaan blokir akun, nomor, perangkat dan identitas token di server; tolak QRIS/koin/show/replay/bundel/membership sebelum transaksi. Tambahkan pengaman database pesanan dan pengurangan koin, serta validasi grant IDN/TV/Cast yang sudah terbit; 16 fungsi diterapkan, pembayaran historis tetap direkonsiliasi.
 - [x] Tutup seluruh halaman untuk pengguna terblokir tanpa pengecualian halaman login; periksa ulang saat berpindah halaman dan setiap 15 detik. Pembelian QRIS statis juga memeriksa akses sebelum menampilkan QR.

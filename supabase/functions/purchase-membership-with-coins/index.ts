@@ -1,3 +1,4 @@
+import { purchasePhoneError } from '../_shared/purchase-phone.ts';
 import { isRequestBlocked } from '../_shared/user-block.ts';
 import { waToken } from '../_shared/wa-enabled.ts';
 import { enrichAccessMessage } from '../_shared/group-link.ts';
@@ -89,6 +90,9 @@ Deno.serve(async (req) => {
     if (await isRequestBlocked(admin, req, { phone, email: body.email, browser: body.browser_id })) {
       return new Response(JSON.stringify({ error: 'buyer_blocked', message: 'Akses Anda diblokir oleh admin. Pembelian tidak diizinkan.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
+
+    const phoneError = await purchasePhoneError(admin, req, phone, true);
+    if (phoneError) return new Response(JSON.stringify({ error: phoneError }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     // Reserve
     const { data: rsv, error: rerr } = await admin.rpc('reserve_membership_slot', {

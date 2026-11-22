@@ -10,10 +10,11 @@ interface Props {
   date?: string;
   orderId?: string;
   phone?: string;
+  coinTopup?: boolean;
 }
 
 /** Tampil saat pembayaran sudah lunas namun admin belum menyetujui (Mode Persetujuan Admin). */
-export default function PendingApprovalNotice({ state, adminWa, itemTitle, date, orderId, phone }: Props) {
+export default function PendingApprovalNotice({ state, adminWa, itemTitle, date, orderId, phone, coinTopup = false }: Props) {
   const savedPhone = (() => { try { return phone || localStorage.getItem('replaytime-phone') || ''; } catch { return phone || ''; } })();
   const info = `• Item: ${itemTitle}${date ? `\n• Tanggal: ${date}` : ''}\n• Nomor WhatsApp saya: ${savedPhone || '-'}${orderId ? `\n• Order: ${orderId.slice(0, 8)}` : ''}`;
   const proofText = `Halo admin, saya sudah membayar dan ingin mengirim bukti transaksi:\n\n${info}\n\nMohon disetujui. Terima kasih 🙏`;
@@ -28,7 +29,7 @@ export default function PendingApprovalNotice({ state, adminWa, itemTitle, date,
           <div className="text-muted-foreground">
             {rejected
               ? 'Silakan hubungi admin untuk informasi lebih lanjut.'
-              : 'Pembayaran Anda sudah diterima. Tombol tonton akan muncul otomatis setelah admin menyetujui.'}
+              : coinTopup ? 'Pembayaran Anda sudah diterima. Saldo koin bertambah setelah admin menyetujui.' : 'Pembayaran Anda sudah diterima. Tombol tonton akan muncul otomatis setelah admin menyetujui.'}
           </div>
         </div>
       </div>

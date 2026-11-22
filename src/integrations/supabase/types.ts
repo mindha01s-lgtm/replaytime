@@ -3718,6 +3718,10 @@ export type Database = {
         }[]
       }
       rotate_membership_passwords: { Args: never; Returns: number }
+      service_approve_coin_proof: {
+        Args: { _proof_id: string }
+        Returns: number
+      }
       service_buyer_blocked: {
         Args: {
           _browser?: string
@@ -3730,6 +3734,10 @@ export type Database = {
       service_provision_review_token: {
         Args: { _id: string; _membership?: boolean }
         Returns: undefined
+      }
+      service_purchase_error: {
+        Args: { _phone?: string; _require_own?: boolean; _user_id?: string }
+        Returns: string
       }
       service_record_viewer_strike: {
         Args: {

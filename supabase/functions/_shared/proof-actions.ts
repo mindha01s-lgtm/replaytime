@@ -21,6 +21,15 @@ export async function runProofAction(admin: any, input: ProofActionInput): Promi
   if (pErr || !proof) return fail(404, 'proof_not_found');
 
   const action = input.action;
+  if (proof.show_order_id && action === 'approve') {
+    const { data: order } = await admin.from('orders').select('kind').eq('id', proof.show_order_id).maybeSingle();
+    if (order?.kind === 'coin_topup') {
+      const { data: balance, error } = await admin.rpc('service_approve_coin_proof', { _proof_id: proof.id });
+      if (error) return fail(409, error.message);
+      return { status: 200, body: { ok: true, order_kind: 'coin_topup', order_id: proof.show_order_id,
+        finalize: { status: 'paid', topup: true, new_balance: balance } } };
+    }
+  }
   if (action === 'reject' || action === 'reset') {
     const table = proof.order_id ? 'membership_orders' : 'orders';
     const linkedId = proof.order_id || proof.show_order_id;

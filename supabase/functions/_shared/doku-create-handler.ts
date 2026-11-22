@@ -1,3 +1,4 @@
+import { purchasePhoneError } from './purchase-phone.ts';
 import { isRequestBlocked } from './user-block.ts';
 import { waGuard } from './wa-check.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -54,6 +55,9 @@ Deno.serve(async (req) => {
     if (await isRequestBlocked(admin, req, { phone, email: body.email, browser: body.browser_id })) {
       return new Response(JSON.stringify({ error: 'buyer_blocked', message: 'Akses Anda diblokir oleh admin. Pembelian tidak diizinkan.' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
+
+    const phoneError = await purchasePhoneError(admin, req, phone, false);
+    if (phoneError) return new Response(JSON.stringify({ error: phoneError }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
     const slug = 'doku';
     if (!slug) return new Response(JSON.stringify({ error: 'DOKU belum diaktifkan. Hubungi admin.' }), { status: 500, headers: corsHeaders });

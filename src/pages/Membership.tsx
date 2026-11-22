@@ -185,7 +185,7 @@ export default function Membership() {
     if (!picked) return;
     const e = email.trim().toLowerCase();
     const ph = normalizePhone(phone);
-    try { if (!await purchaseAllowed(ph)) return; }
+    try { if (!await purchaseAllowed(ph, payMode === 'coins')) return; }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { toast.error('Email tidak valid'); return; }
     if (!/^62\d{8,13}$/.test(ph)) { toast.error('Nomor WhatsApp tidak valid'); return; }

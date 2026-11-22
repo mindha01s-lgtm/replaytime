@@ -175,14 +175,16 @@ export default function MembershipProofsAdmin() {
     });
     setApproving((s) => ({ ...s, [r.id]: false }));
     if (error) return toast({ title: 'Gagal setujui', description: error.message, variant: 'destructive' });
-    const res = data as { error?: string; ok?: boolean; order_kind?: string; finalize?: { sent?: boolean; status?: string; error?: string } };
+    const res = data as { error?: string; ok?: boolean; order_kind?: string; finalize?: { sent?: boolean; status?: string; error?: string; new_balance?: number } };
     if (!res?.ok) return toast({ title: 'Gagal setujui', description: res?.error || 'Pesanan belum disetujui', variant: 'destructive' });
     const sent = res?.finalize?.sent;
     const tokenVal = (res?.finalize as any)?.access_token || (res?.finalize as any)?.token || '';
     if (tokenVal) setResults((x) => ({ ...x, [r.id]: String(tokenVal) }));
     setRows((x) => x.map((y) => (y.id === r.id ? { ...y, handled: true, review_status: 'approved' } : y)));
     await load();
-    if (sent) {
+    if (res.order_kind === 'coin_topup') {
+      toast({ title: 'Top-up disetujui', description: `Saldo pembeli sekarang ${res.finalize?.new_balance || 0} koin.` });
+    } else if (sent) {
       toast({ title: 'Disetujui & WA terkirim', description: `${res.order_kind === 'membership' ? 'Membership' : 'Show/Replay'} aktif — token dikirim ke ${r.phone}.` });
     } else if (res?.finalize?.error) {
       toast({ title: 'Order ditandai paid, WA gagal', description: String(res.finalize.error), variant: 'destructive' });
@@ -211,7 +213,7 @@ export default function MembershipProofsAdmin() {
         <CardContent className="pt-4 flex items-start justify-between gap-3">
           <div>
             <div className="font-semibold text-sm flex items-center gap-2"><ShieldCheck className="w-4 h-4" />Wajib Persetujuan Admin Setelah Bayar</div>
-            <p className="text-xs text-muted-foreground">Jika aktif, show/bundle/membership menunggu persetujuan. Token dapat disalin setelah pembayaran terkonfirmasi atau bukti dikirim. Replay terkonfirmasi tetap langsung aktif. Berlaku untuk semua pembeli.</p>
+            <p className="text-xs text-muted-foreground">Jika aktif, show/bundle/membership menunggu persetujuan. Top-up koin selalu wajib disetujui sebelum saldo masuk. Replay terkonfirmasi tetap langsung aktif.</p>
           </div>
           <Switch checked={approvalMode} onCheckedChange={toggleApprovalMode} />
         </CardContent>
@@ -257,7 +259,7 @@ export default function MembershipProofsAdmin() {
                   <div className="p-3 space-y-1.5 text-xs">
                     <div className="flex items-center gap-1 flex-wrap">
                       <Badge variant={r.handled ? 'default' : 'secondary'}>{r.handled ? 'Selesai' : 'Baru'}</Badge>
-                      <Badge variant="outline">{r.order_id ? 'Membership' : r.show_order_id ? 'Show/Replay' : 'Tanpa order'}</Badge>
+                      <Badge variant="outline">{r.order_id ? 'Membership' : r.show_order_id && orderInfo[r.show_order_id]?.kind === 'coin_topup' ? 'Top-up Koin' : r.show_order_id ? 'Show/Replay' : 'Tanpa order'}</Badge>
                       <Badge variant="outline">{r.package_name || 'Paket -'}</Badge>
                       {r.amount > 0 && <Badge variant="outline">Rp {r.amount.toLocaleString('id-ID')}</Badge>}
                     </div>
@@ -312,7 +314,7 @@ export default function MembershipProofsAdmin() {
                           disabled={!!approving[r.id] || reviewStatus(r) === 'paid' || reviewStatus(r) === 'rejected'}
                         >
                           {approving[r.id] ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Send className="w-3 h-3 mr-1" />}
-                          Setujui & Kirim Token
+                          {r.show_order_id && orderInfo[r.show_order_id]?.kind === 'coin_topup' ? 'Setujui Top-up Koin' : 'Setujui & Kirim Token'}
                         </Button>
                       )}
                       {urls[r.id] && (
@@ -332,7 +334,7 @@ export default function MembershipProofsAdmin() {
                       )}
                       {(r.show_order_id || r.order_id || (manual[r.id]?.kind && manual[r.id]?.target)) && (
                         <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => copyTokenMessage(r)}>
-                          <Copy className="w-3 h-3 mr-1" />Salin Link Token + Info Replay
+                          <Copy className="w-3 h-3 mr-1" />{r.show_order_id && orderInfo[r.show_order_id]?.kind === 'coin_topup' ? 'Salin Info Top-up' : 'Salin Link Token + Info Replay'}
                         </Button>
                       )}
                       <Button size="sm" variant="outline" className="h-7 text-[11px]" onClick={() => setHandled(r, !r.handled)}>

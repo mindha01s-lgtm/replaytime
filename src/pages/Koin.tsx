@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { rememberPendingOrder } from '@/lib/purchaseSync';
+import PendingApprovalNotice from '@/components/PendingApprovalNotice';
 
 interface Pkg { id: string; label: string; price_idr: number; coins: number; }
 interface Tx { id: string; delta: number; reason: string; created_at: string; }
@@ -41,11 +42,16 @@ export default function Koin() {
   const [orderId, setOrderId] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [paid, setPaid] = useState(false);
+  const [approvalState, setApprovalState] = useState<'awaiting_approval' | 'rejected' | null>(null);
   const pollRef = useRef<any>(null);
 
   useEffect(() => {
     if (loading) return;
     if (!user) { navigate('/auth'); return; }
+    void supabase.from('profiles').select('phone').eq('user_id', user.id).maybeSingle().then(({ data }) => setPhone(data?.phone || ''));
+    void supabase.from('orders').select('id,coin_amount,status').eq('user_id', user.id).eq('kind', 'coin_topup').in('status', ['awaiting_approval', 'rejected']).order('created_at', { ascending: false }).limit(1).maybeSingle().then(({ data }) => {
+      if (data) { setOrderId(data.id); setApprovalState(data.status as 'awaiting_approval' | 'rejected'); setPickedPkg({ id: '', label: '', price_idr: 0, coins: data.coin_amount }); }
+    });
     const refresh = async () => {
       const [{ data: bal }, { data: pk }, { data: t }] = await Promise.all([
         supabase.from('coin_balances').select('balance').eq('user_id', user.id).maybeSingle(),
@@ -67,7 +73,7 @@ export default function Koin() {
 
   const startTopup = async (pkg: Pkg) => {
     const norm = normalizePhone(phone);
-    try { if (!await purchaseAllowed(norm)) return; }
+    try { if (!await purchaseAllowed(norm, true)) return; }
     catch (error) { toast.error(error instanceof Error ? error.message : 'Gagal memeriksa akses'); return; }
     if (!/^62\d{8,13}$/.test(norm)) { toast.error('Nomor WhatsApp tidak valid'); return; }
     setWaStatus('checking');
@@ -75,7 +81,7 @@ export default function Koin() {
     setWaStatus(wa);
     if (waBlocksPurchase(wa)) { toast.error('Nomor ini tidak terdaftar di WhatsApp.'); return; }
     try { localStorage.setItem('replaytime-phone', phone); } catch { /* ignore */ }
-    setPickedPkg(pkg); setTopupOpen(true); setPaid(false); setQrDataUrl(''); setOrderId(null);
+    setPickedPkg(pkg); setTopupOpen(true); setPaid(false); setApprovalState(null); setQrDataUrl(''); setOrderId(null);
     setCreating(true);
     try {
       const { data, error } = await supabase.functions.invoke('create-coin-topup', { body: { package_id: pkg.id, phone: norm, browser_id: getBrowserId() } });
@@ -86,26 +92,6 @@ export default function Koin() {
       rememberPendingOrder(r.order_id, { kind: 'coin_topup', showId: null, replayId: null });
       const url = await QRCode.toDataURL(r.qr_string, { width: 512, margin: 1 });
       setQrDataUrl(url);
-      // Poll
-      pollRef.current && clearInterval(pollRef.current);
-      pollRef.current = setInterval(async () => {
-        const { data: row } = await supabase.from('orders').select('status,token_sent_at').eq('id', r.order_id).maybeSingle();
-        let checked: any = null;
-        try {
-          const { data: chk } = await supabase.functions.invoke('check-pakasir-status', { body: { order_id: r.order_id } });
-          checked = chk;
-        } catch { /* ignore */ }
-        if (row?.status === 'paid' || checked?.status === 'paid') {
-          const [{ data: bal }, { data: t }] = await Promise.all([
-            supabase.from('coin_balances').select('balance').eq('user_id', user.id).maybeSingle(),
-            supabase.from('coin_transactions').select('id,delta,reason,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
-          ]);
-          setBalance(Number(bal?.balance ?? 0));
-          setTxs((t || []) as Tx[]);
-          setPaid(true);
-          if (row?.token_sent_at || checked?.sent !== false) clearInterval(pollRef.current);
-        }
-      }, 2500);
     } catch (e: any) {
       toast.error(e?.message || 'Gagal membuat top-up');
       setTopupOpen(false);
@@ -114,6 +100,30 @@ export default function Koin() {
 
   useEffect(() => () => { pollRef.current && clearInterval(pollRef.current); }, []);
 
+  useEffect(() => {
+    if (!orderId || !user) return;
+    let cancelled = false, running = false;
+    const check = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const { data } = await supabase.functions.invoke('check-pakasir-status', { body: { order_id: orderId } });
+        if (cancelled) return;
+        if (data?.status === 'awaiting_approval' || data?.status === 'rejected') setApprovalState(data.status);
+        if (data?.status === 'paid') {
+          const [{ data: bal }, { data: t }] = await Promise.all([
+            supabase.from('coin_balances').select('balance').eq('user_id', user.id).maybeSingle(),
+            supabase.from('coin_transactions').select('id,delta,reason,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(30),
+          ]);
+          if (!cancelled) { setBalance(bal?.balance || 0); setTxs((t || []) as Tx[]); setPaid(true); setApprovalState(null); }
+        }
+      } finally { running = false; }
+    };
+    void check();
+    const timer = setInterval(check, 5000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [orderId, user]);
+
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-20 bg-card/90 backdrop-blur border-b border-border px-3 py-3 flex items-center gap-2">
@@ -121,6 +131,7 @@ export default function Koin() {
         <h1 className="text-lg font-bold flex-1">Koin Saya</h1>
       </div>
       <div className="max-w-2xl mx-auto p-4 space-y-4">
+        {approvalState && <PendingApprovalNotice coinTopup state={approvalState} itemTitle={`Top-up ${pickedPkg?.coins || ''} koin`} phone={phone} orderId={orderId || undefined} />}
         <Card className="bg-gradient-to-br from-primary/20 to-primary/5 border-primary/30">
           <CardContent className="p-6 text-center space-y-2">
             <div className="text-xs uppercase tracking-wider text-muted-foreground">Saldo Koin</div>
@@ -139,7 +150,7 @@ export default function Koin() {
               <Label className="text-xs">Nomor WhatsApp</Label>
               <div className="relative">
                 <Smartphone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input value={phone} onChange={(e) => { setPhone(e.target.value); setWaStatus('idle'); }} placeholder="0812xxxx" className="pl-9" />
+                <Input value={phone} readOnly placeholder="Nomor HP akun Anda" className="pl-9" />
               </div>
               <WaPhoneNotice status={waStatus} />
             </div>
@@ -184,11 +195,12 @@ export default function Koin() {
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Top-up {pickedPkg?.coins} koin</DialogTitle></DialogHeader>
           {creating && <div className="py-10 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>}
-          {!creating && !paid && qrDataUrl && (
+          {approvalState && <PendingApprovalNotice coinTopup state={approvalState} itemTitle={`Top-up ${pickedPkg?.coins || ''} koin`} phone={phone} orderId={orderId || undefined} />}
+          {!creating && !paid && !approvalState && qrDataUrl && (
             <div className="text-center space-y-3">
               <div className="bg-white inline-block p-3 rounded"><img src={qrDataUrl} width={240} height={240} alt="QRIS" /></div>
               <div className="text-lg font-bold text-primary">Rp {pickedPkg?.price_idr.toLocaleString('id-ID')}</div>
-              <p className="text-xs text-muted-foreground">Scan QRIS untuk membayar. Saldo akan otomatis bertambah.</p>
+              <p className="text-xs text-muted-foreground">Saldo koin masuk setelah pembayaran disetujui admin.</p>
             </div>
           )}
           {paid && (

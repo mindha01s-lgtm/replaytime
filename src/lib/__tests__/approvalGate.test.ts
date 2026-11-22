@@ -12,11 +12,11 @@ function fakeAdmin(mode: string) {
 }
 
 describe('admin approval gate', () => {
-  it('gates show and bundle orders but not replay or coin top-ups', () => {
+  it('gates show, bundle and coin top-ups but not replay', () => {
     expect(isGatedOrder({ kind: 'show', status: 'pending' })).toBe(true);
     expect(isGatedOrder({ kind: 'replay_only', status: 'pending' })).toBe(false);
     expect(isGatedOrder({ kind: 'bundle', status: 'pending' })).toBe(true);
-    expect(isGatedOrder({ kind: 'coin_topup', status: 'pending' })).toBe(false);
+    expect(isGatedOrder({ kind: 'coin_topup', status: 'pending' })).toBe(true);
   });
   it('never re-gates an order the admin already approved', () => {
     expect(isGatedOrder({ kind: 'show', status: 'paid' })).toBe(false);
@@ -32,6 +32,14 @@ describe('admin approval gate', () => {
   it('lets the order through when the mode is off', async () => {
     const a = fakeAdmin('false');
     expect(await holdForApproval(a, { id: 'o2', kind: 'show', status: 'pending' })).toBe(false);
+  });
+  it('always holds coin top-ups for approval even when show approval is off and never provisions coins or a token', async () => {
+    const a = fakeAdmin('false');
+    const order = { id: 'coin1', kind: 'coin_topup', status: 'pending', coin_amount: 3 };
+    expect(await holdForApproval(a, order)).toBe(true);
+    expect(order.status).toBe('awaiting_approval');
+    expect(a.calls.some(c => c[0] === 'insert' && c[1] === 'membership_payment_proofs')).toBe(true);
+    expect(a.calls.some(c => c[0] === 'rpc')).toBe(false);
   });
   it('holds confirmed guest membership with a copyable token before approval', async () => {
     const a = fakeAdmin('true');

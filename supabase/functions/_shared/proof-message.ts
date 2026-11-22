@@ -9,6 +9,10 @@ export function accessMessage(parts: { phone: string; title: string; link: strin
 export async function buildCopyMessage(admin: any, proof: any): Promise<string | null> {
   const id = proof.order_id || proof.show_order_id;
   if (!id) return null;
+  if (proof.show_order_id) {
+    const { data: order } = await admin.from('orders').select('kind,coin_amount,user_phone,status').eq('id', id).maybeSingle();
+    if (order?.kind === 'coin_topup') return `🪙 Top-up ${order.coin_amount} koin\nNomor pembeli: ${order.user_phone}\nStatus: ${order.status === 'paid' ? 'Disetujui' : 'Menunggu persetujuan admin'}`;
+  }
   const { error: provisionError } = await admin.rpc('service_provision_review_token', { _id: id, _membership: !!proof.order_id });
   if (provisionError) throw provisionError;
   const { data: settings, error: settingsError } = await admin.from('site_settings').select('key,value').in('key', ['link_origin', 'main_origin', 'site_origin']);
