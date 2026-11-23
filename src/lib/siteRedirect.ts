@@ -47,7 +47,7 @@ export function getSiteRouting(force = false): Promise<SiteRouting> {
 
 /** Pengalihan tidak berlaku di preview/lokal. */
 export function redirectsDisabled(hostname = window.location.hostname) {
-  return /^(localhost|127\.)/.test(hostname) || hostname.endsWith('lovable.app');
+  return /^(localhost|127\.)/.test(hostname) || /(^|\.)(id-)?preview--/.test(hostname) || hostname.endsWith('lovableproject.com');
 }
 
 /** Origin tujuan jika berbeda dengan website saat ini, selain itu ''. */
