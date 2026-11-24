@@ -1,6 +1,9 @@
 import { wijayaSignature, wijayaExpiry, verifyWijayaResult } from './wijayapay-rules.ts';
 import { isValidStaticQris, parseTlv } from './qris-dynamic.ts';
 
+// Type-only declaration lets the server adapter be exercised by the app's Node test runner.
+declare const Deno: { env: { get(name: string): string | undefined } };
+
 const BASE = 'https://gateway.wijayapay.com';
 export function wijayaConfigured(): boolean {
   return !!(Deno.env.get('WIJAYAPAY_MERCHANT_CODE') && Deno.env.get('WIJAYAPAY_API_KEY'));
@@ -22,7 +25,7 @@ async function request(path: string, ref?: string, amount?: number) {
     const backend = Deno.env.get('SUPABASE_URL');
     if (!backend) throw new Error('payment_backend_unavailable');
     headers['X-Signature'] = wijayaSignature(merchant, key, ref);
-    body = JSON.stringify({ code_merchant: merchant, api_key: key, payment_method: 'QRIS', ref_id: ref,
+    body = JSON.stringify({ code_merchant: merchant, api_key: key, code_payment: 'QRIS', ref_id: ref,
       customer_name: 'Pembeli ReplayTime', nominal: amount, callback_url: `${backend}/functions/v1/wijayapay-webhook` });
   } else {
     url.searchParams.set('code_merchant', merchant);

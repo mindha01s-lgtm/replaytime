@@ -1,9 +1,11 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
 ## WijayaPay menggantikan PayNotif/GoBiz
-- [ ] Tambahkan WijayaPay pada jalur utama/cadangan, QRIS, verifikasi ketat dan webhook dengan alur persetujuan yang sudah ada.
-- [ ] Hapus kode dan pilihan PayNotif/GoBiz serta putus koneksi; pertahankan pesanan lama untuk bukti manual.
-- [ ] Hubungkan kredensial WijayaPay, verifikasi panel admin dan jalur pembelian; pembayaran nyata memerlukan transaksi pengguna.
+- [x] Tambahkan WijayaPay pada jalur utama/cadangan, QRIS, verifikasi ketat dan webhook dengan alur persetujuan yang sudah ada; fungsi pembayaran diterapkan.
+- [x] Hapus kode dan pilihan PayNotif/GoBiz, konfigurasi dan koneksi proyek; pertahankan pesanan lama untuk bukti manual.
+- [x] Kredensial tersimpan aman dan koneksi QRIS teruji; panel admin komputer/ponsel memilih WijayaPay utama dan Pakasir cadangan, QRIS statis global dimatikan agar tidak melewati gateway.
+- [x] Pembelian HOMECOMING GEN2 menampilkan QRIS WijayaPay Rp8.000 tepat tanpa tautan Pakasir; kegagalan awal format channel otomatis memakai cadangan sebelum diperbaiki. Status API tetap pending tanpa akses, riwayat admin terbaca, 95 tes lulus, pesanan uji dihapus.
+- [ ] Konfirmasi pembayaran uang nyata serta webhook sampai persetujuan/akses — memerlukan pembayaran pengguna, tidak mengirim pembayaran dari pengujian.
 
 ## PayNotif dan perbandingan lima layanan
 - [x] Baca dokumentasi PayNotif, ShopeePay, GoPay Merchant, WeKios, dan MerchantQris; bedakan klaim situs dari hasil transaksi yang benar-benar diuji.

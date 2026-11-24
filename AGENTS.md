@@ -29,7 +29,7 @@
 - Insert live messages and private sender metadata atomically through a service-role-only RPC; resolve account information only in admin RPCs, so missing metadata cannot silently accompany successful chat sends.
 - Live chat messages are sent only through the live-chat-send edge function, which records sender identity privately in live_message_senders (service-role only) and sets live_messages.sender_role; chat moderation (delete/block/unblock, moderator management) goes through SECURITY DEFINER RPCs (mod_*, admin_set_moderator), so phone numbers never reach clients and moderator rights stay server-enforced.
 
-- Pakasir stays the live payment path until DOKU is activated and tested; DOKU code lives in separate doku-* functions and is switched in only then.
+- Select live payment providers through the shared invoice router; keep DOKU isolated until activated, so switching gateways preserves existing order verification.
 - Use DOKU SNAP through the shared server-only adapter for all QR creation and strict status verification; retain legacy invoice columns for compatibility, query stored references (never create during verification), and reject sandbox fulfillment so old orders and test charges cannot grant new access.
 - Keep review status separate from credential provisioning: service_provision_review_token locks each order and issues reusable credentials after proof upload or gateway confirmation, while admin approval controls buyer buttons and rejection/reset revokes/restores the same tokens across shared-backend sites.
 - Build proof-copy messages server-side through _shared/proof-message.ts and refresh the admin proof list every five seconds, so passwords stay admin-only and cross-site decisions display without manual refresh.
