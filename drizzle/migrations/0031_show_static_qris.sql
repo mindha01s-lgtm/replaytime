@@ -1,0 +1,2 @@
+ALTER TABLE public.active_shows ADD COLUMN IF NOT EXISTS static_qris text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.active_shows.static_qris IS 'QRIS statis per show (teks), diubah menjadi QRIS dinamis sesuai harga saat pembelian; hanya dibaca server/admin.';

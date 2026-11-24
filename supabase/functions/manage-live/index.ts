@@ -1,3 +1,4 @@
+import { isValidStaticQris } from '../_shared/qris-dynamic.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { syncShowsWithSforge } from "../_shared/sforge.ts";
 
@@ -39,6 +40,10 @@ function cleanActiveShowPayload(input: Record<string, unknown>) {
   }
   for (const field of numberFields) {
     if (field in input) payload[field] = Number(input[field]) || 0;
+  }
+  if ('static_qris' in input) {
+    const q = String(input.static_qris || '').trim();
+    payload.static_qris = q && isValidStaticQris(q) ? q : '';
   }
   if ('lineup' in input) payload.lineup = cleanLineup(input.lineup);
   if ('live_sources' in input) payload.live_sources = cleanSources(input.live_sources);

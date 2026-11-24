@@ -1,7 +1,7 @@
 // Pemilih jalur pembayaran: Utama -> Cadangan. Jalur: pakasir | gobiz (GoPay Merchant) | paynotif.
 // Pesanan selalu diperiksa di jalur tempat QRIS-nya dibuat (dicatat di payment_unique_amounts).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { makeDynamicQris } from './qris-dynamic.ts';
+import { makeDynamicQris, isValidStaticQris } from './qris-dynamic.ts';
 import { paynotifRequest } from './paynotif-client.ts';
 
 import { orderProviders, matchGobiz, matchPaynotif, PROVIDERS, type Provider } from './payment-match.ts';
@@ -116,10 +116,22 @@ async function notifyAllFailed(errors: string[]) {
   } catch { /* ignore */ }
 }
 
-export async function routerCreateQris(orderId: string, amount: number, pakasirCreate: () => Promise<any>) {
+export async function routerCreateQris(orderId: string, amount: number, pakasirCreate: () => Promise<any>, showQr = '') {
   const { primary, backup } = await getChoice();
   const list = orderProviders(primary, backup);
   const errors: string[] = [];
+  // QRIS statis milik show: dijadikan dinamis sesuai harga. Pembayaran dipantau PayNotif/GoBiz bila siap,
+  // selain itu dicatat 'manual' dan dikonfirmasi lewat bukti transaksi + persetujuan admin.
+  if (showQr && isValidStaticQris(showQr)) {
+    let prov = 'manual';
+    for (const p of list) { if (p !== 'pakasir' && !(await providerReady(p).catch(() => 'err'))) { prov = p; break; } }
+    const { data: uniq, error } = await db().rpc('service_reserve_unique_amount', { _ref: orderId, _provider: prov, _base: Math.floor(amount), _fallback: false });
+    if (!error && uniq) {
+      const expired = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+      return compat(makeDynamicQris(showQr, Number(uniq)), Number(uniq), expired, { provider: prov, show_qris: true });
+    }
+    errors.push(`show_qris: reserve_failed`);
+  }
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
     try {
@@ -155,6 +167,7 @@ export async function routerVerifyPaid(orderId: string, _amount: number, pakasir
   if (!row || (row as any).provider === 'pakasir') return await pakasirVerify();
   const r = row as any;
   if (r.paid_at) return { paid: true, status: 'paid' };
+  if (r.provider === 'manual') return { paid: false, status: 'pending' };
   if (new Date(r.expires_at).getTime() + 10 * 60_000 < Date.now()) return { paid: false, status: 'expired' };
   try {
     if (r.provider === 'gobiz') {

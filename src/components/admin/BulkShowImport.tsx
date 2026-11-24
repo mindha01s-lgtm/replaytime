@@ -14,10 +14,13 @@ import { toast } from '@/hooks/use-toast';
 import { getGalleryItems } from '@/lib/store';
 import { matchGalleryImage, type GalleryItem } from '@/lib/showImageMatch';
 import { thumbUrl } from '@/lib/imageUrl';
+import { decodeQrisUrl, isQrisImageName, parseQrisImageName } from '@/lib/qrisImage';
 
 import { parseBulkText, type ParsedShow } from '@/lib/bulkShowParser';
 
 
+
+type QrisItem = GalleryItem & { price: number; qris: string; label: string };
 
 interface Props {
   onImported: () => void;
@@ -38,11 +41,22 @@ export default function BulkShowImport({ onImported }: Props) {
   const [saving, setSaving] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [gallery, setGallery] = useState<GalleryItem[]>([]);
+  const [qrisItems, setQrisItems] = useState<QrisItem[]>([]);
   const [imgOverride, setImgOverride] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (!open) return;
-    getGalleryItems().then(setGallery).catch(() => setGallery([]));
+    getGalleryItems().then(async (all) => {
+      setGallery(all.filter(g => !isQrisImageName(g.name)));
+      // Foto galeri bernama "QRIS <judul> <harga>" dibaca otomatis untuk dipasangkan ke show.
+      const out: QrisItem[] = [];
+      for (const g of all.filter(x => isQrisImageName(x.name))) {
+        const meta = parseQrisImageName(g.name);
+        if (!meta?.title) continue;
+        try { out.push({ ...g, name: meta.title, price: meta.price, qris: await decodeQrisUrl(g.url), label: g.name }); } catch { /* foto tidak terbaca */ }
+      }
+      setQrisItems(out);
+    }).catch(() => setGallery([]));
   }, [open]);
 
   // Defaults applied to ALL parsed shows
@@ -59,13 +73,16 @@ export default function BulkShowImport({ onImported }: Props) {
 
   const preview = useMemo(() => parsed.map((s, idx) => {
     const hit = matchGalleryImage(s.title, gallery);
+    const qhit = matchGalleryImage(s.title, qrisItems) as QrisItem | null;
     const override = imgOverride[idx];
     const playerUrl = (urlOverride[idx] ?? defPlayerUrl).trim();
     return {
       ...s,
       admin_alias: aliasPrefix ? `${aliasPrefix}${idx + 1}` : s.admin_alias,
       live_password: s.live_password || defPassword,
-      price_show: s.price_show || defPriceShow,
+      price_show: qhit?.price || s.price_show || defPriceShow,
+      static_qris: qhit?.qris || '',
+      qris_label: qhit?.label || '',
       price_replay: s.price_replay || defPriceReplay,
       price_show_coins: s.price_show_coins || defCoinsShow,
       price_replay_coins: s.price_replay_coins || defCoinsReplay,
@@ -75,7 +92,7 @@ export default function BulkShowImport({ onImported }: Props) {
       player_url: playerUrl,
       player_type: detectSourceType(playerUrl),
     };
-  }), [parsed, gallery, imgOverride, aliasPrefix, defPassword, defPriceShow, defPriceReplay, defCoinsShow, defCoinsReplay, defLiveAuto, defPlayerUrl, autoOverride, urlOverride]);
+  }), [parsed, gallery, imgOverride, aliasPrefix, defPassword, defPriceShow, defPriceReplay, defCoinsShow, defCoinsReplay, defLiveAuto, defPlayerUrl, autoOverride, urlOverride, qrisItems]);
 
   const unmatched = preview.filter(s => !s.image_url).length;
 
@@ -132,6 +149,7 @@ export default function BulkShowImport({ onImported }: Props) {
           sort_order: 0,
           description: s.description || '',
           image_url: s.image_url || '',
+          static_qris: s.static_qris || '',
           pakasir_amount: 0,
           replay_id: null,
           replay_enabled: false,
@@ -261,6 +279,11 @@ export default function BulkShowImport({ onImported }: Props) {
                           <option value="">(tanpa gambar)</option>
                           {gallery.map(g => <option key={g.url} value={g.url}>{g.name}</option>)}
                         </select>
+                        {s.static_qris ? (
+                          <Badge variant="outline" className="text-[10px] bg-green-500/15 text-green-600 border-green-500/30">QRIS: {s.qris_label}</Badge>
+                        ) : (
+                          <Badge variant="secondary" className="text-[10px]">QRIS galeri tidak ada</Badge>
+                        )}
                       </div>
                     </div>
                     <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive shrink-0" onClick={() => removeRow(idx)}>

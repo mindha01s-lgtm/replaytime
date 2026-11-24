@@ -84,6 +84,7 @@ Deno.serve(async (req) => {
     let itemTitle = '';
     let resolvedShowId: string | null = null;
     let resolvedReplayId: string | null = null;
+    let showQr = '';
 
     if (kind === 'bundle') {
       const bundle = await getBundle(admin);
@@ -118,6 +119,7 @@ Deno.serve(async (req) => {
       }
       itemTitle = `${kind === 'replay' ? 'Replay' : 'Show'} • ${show.title}`;
       resolvedShowId = show.id;
+      showQr = String(show.static_qris || '');
       resolvedReplayId = kind === 'replay' ? show.replay_id : null;
     }
 
@@ -132,7 +134,7 @@ Deno.serve(async (req) => {
     let totalPayment = amount;
     let expiredAt = '';
     if (!proofOnly) try {
-      const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
+      const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey, showQr);
       const pjson: any = await pres.json().catch(() => ({}));
       const p = pjson?.payment || {};
       qrString = String(p.payment_number || '');

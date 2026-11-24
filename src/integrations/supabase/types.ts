@@ -147,6 +147,7 @@ export type Database = {
           show_date: string
           show_time: string
           sort_order: number
+          static_qris: string
           title: string
           updated_at: string
         }
@@ -191,6 +192,7 @@ export type Database = {
           show_date: string
           show_time?: string
           sort_order?: number
+          static_qris?: string
           title: string
           updated_at?: string
         }
@@ -235,6 +237,7 @@ export type Database = {
           show_date?: string
           show_time?: string
           sort_order?: number
+          static_qris?: string
           title?: string
           updated_at?: string
         }
@@ -2974,6 +2977,7 @@ export type Database = {
           show_date: string
           show_time: string
           sort_order: number
+          static_qris: string
           title: string
           updated_at: string
         }[]
@@ -3027,6 +3031,7 @@ export type Database = {
           show_date: string
           show_time: string
           sort_order: number
+          static_qris: string
           title: string
           updated_at: string
         }[]

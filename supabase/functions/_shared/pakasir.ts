@@ -152,8 +152,8 @@ async function verifyV2(apiKey: string, slug: string, orderId: string, amt: numb
 // ===== Router pembayaran (Utama/Cadangan) =====
 // Nama lama tetap dipakai semua fungsi pembelian; jalur sebenarnya dipilih payment-router.
 import { routerCreateQris, routerVerifyPaid } from './payment-router.ts';
-export async function pakasirCreateQrisCompat(slug: string, orderId: string, amount: number, apiKey: string) {
-  return await routerCreateQris(orderId, amount, () => pakasirCreateOnly(slug, orderId, amount, apiKey));
+export async function pakasirCreateQrisCompat(slug: string, orderId: string, amount: number, apiKey: string, showQr = '') {
+  return await routerCreateQris(orderId, amount, () => pakasirCreateOnly(slug, orderId, amount, apiKey), showQr);
 }
 export async function verifyPakasirPaidStrict(
   apiKey: string, slug: string, pakasirOrderId: string, amount: number, timeoutMs = 12000,

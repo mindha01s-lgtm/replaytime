@@ -1,3 +1,4 @@
+import ShowQrisInput from '@/components/admin/ShowQrisInput';
 import PaymentGatewayAdmin from '@/components/admin/PaymentGatewayAdmin';
 import { abbreviateTitle } from '@/lib/abbrev';
 import LiveMonitorAdmin from '@/components/admin/LiveMonitorAdmin';
@@ -141,7 +142,7 @@ export default function Admin() {
 
   // Active shows state
   const [activeShows, setActiveShows] = useState<ActiveShow[]>([]);
-  const [showForm, setShowForm] = useState<{ id?: string; title: string; show_date: string; show_time: string; lineup: string; category: string; featured_member: string; description: string; image_url: string; sort_order: number; is_active: boolean; is_special: boolean; price_show: number; price_replay: number; price_show_coins: number; price_replay_coins: number; pakasir_amount: number; replay_id: string; replay_enabled: boolean; admin_alias: string; short_title: string; server2_url?: string; server3_url?: string }>({
+  const [showForm, setShowForm] = useState<{ id?: string; title: string; show_date: string; show_time: string; lineup: string; category: string; featured_member: string; description: string; image_url: string; sort_order: number; is_active: boolean; is_special: boolean; price_show: number; price_replay: number; price_show_coins: number; price_replay_coins: number; pakasir_amount: number; replay_id: string; replay_enabled: boolean; admin_alias: string; short_title: string; static_qris?: string; server2_url?: string; server3_url?: string }>({
     title: '', show_date: '', show_time: '19:00', lineup: '', category: 'reguler', featured_member: '', description: '', image_url: '', sort_order: 0, is_active: true, is_special: false,
     price_show: 0, price_replay: 0, price_show_coins: 0, price_replay_coins: 0, pakasir_amount: 0, replay_id: '', replay_enabled: false, admin_alias: '', short_title: '',
   });
@@ -184,6 +185,7 @@ export default function Admin() {
         replay_enabled: showForm.replay_enabled,
         admin_alias: showForm.admin_alias.trim().toLowerCase() || null,
         short_title: (showForm.short_title.trim() || abbreviateTitle(showForm.title)).toUpperCase(),
+        ...(showForm.static_qris !== undefined ? { static_qris: showForm.static_qris } : {}),
         ...(showForm.server2_url !== undefined ? { server2_url: showForm.server2_url.trim() } : {}),
         ...(showForm.server3_url !== undefined ? { server3_url: showForm.server3_url.trim() } : {}),
       } as any);
@@ -209,6 +211,7 @@ export default function Admin() {
       admin_alias: (s as any).admin_alias ?? '',
       short_title: (s as any).short_title ?? '',
       server2_url: (s as any).server2_url,
+      static_qris: (s as any).static_qris ?? '',
       server3_url: (s as any).server3_url,
     });
     setShowEditing(true);
@@ -983,6 +986,7 @@ export default function Admin() {
                     <p className="text-[11px] text-muted-foreground mt-1">Default Rp 2.000 jika kosong.</p>
                   </div>
                 </div>
+                <ShowQrisInput value={showForm.static_qris || ''} onChange={(v) => setShowForm({ ...showForm, static_qris: v })} />
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border/40">
                   <div>
                     <Label>Harga Show (Koin)</Label>
