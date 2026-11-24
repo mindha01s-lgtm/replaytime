@@ -24,6 +24,7 @@ import { useReplayDisplay } from '@/hooks/useReplayDisplay';
 import { useAdminWa } from '@/hooks/useAdminWa';
 import { adminWaLink } from '@/lib/adminWa';
 import PendingApprovalNotice from '@/components/PendingApprovalNotice';
+import ProofPurchaseButton from '@/components/ProofPurchaseButton';
 import { getApprovalState, type ApprovalState } from '@/lib/purchaseSync';
 
 
@@ -340,11 +341,12 @@ export default function ActiveShowCard({ show, index = 0 }: { show: ActiveShow; 
                     </a>
                   </Button>
                 )}
-                {!purchasedToken && (
+                {!purchasedToken && (<>
                   <Button variant="secondary" className="w-full gap-2" onClick={goPassword}>
                     <Lock className="w-4 h-4" /> Masukkan Sandi
                   </Button>
-                )}
+                  {(replayMode ? replayPriced : showPriced) && <ProofPurchaseButton kind={replayMode ? 'replay' : 'show'} showId={show.id} replayId={show.replay_id || null} title={`${replayMode ? 'Replay' : 'Show'} • ${show.title}`} amount={replayMode ? replayAmount : showAmount} />}
+                </>)}
                 <Button asChild variant="outline" className="w-full border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground">
                   <a href={adminWaLink(adminWa, `Halo admin, saya ingin akses ${replayMode ? 'replay' : 'live'} ${show.title} (${show.show_date}).`)} target="_blank" rel="noopener noreferrer">
                     {replayMode ? 'Hubungi Admin Untuk Akses Replay' : 'Hubungi Admin Untuk Akses Live'}
@@ -409,9 +411,12 @@ export default function ActiveShowCard({ show, index = 0 }: { show: ActiveShow; 
           ) : null}
           {/* Sandi satuan/bulanan/bundle untuk show belum tayang atau replay */}
           {!hasAccess && !purchasedToken && !membershipToken && !(isLiveNow && !replayMode) && (
+            <>
             <Button variant="secondary" className="w-full gap-2" onClick={goPassword}>
               <Lock className="w-4 h-4" /> Masukkan Sandi
             </Button>
+            {(replayMode ? replayPriced : showPriced) && <ProofPurchaseButton kind={replayMode ? 'replay' : 'show'} showId={show.id} replayId={show.replay_id || null} title={`${replayMode ? 'Replay' : 'Show'} • ${show.title}`} amount={replayMode ? replayAmount : showAmount} />}
+            </>
           )}
         </div>
         )}

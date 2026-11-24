@@ -37,6 +37,7 @@ Deno.serve(async (req) => {
     if (!user) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: corsHeaders });
 
     const body = await req.json().catch(() => ({}));
+    const proofOnly = body.proof_only === true;
     const packageId = String(body.package_id ?? '');
     const phone = normalizePhone(String(body.phone ?? ''));
     if (!validPhone(phone)) return new Response(JSON.stringify({ error: 'invalid_phone' }), { status: 400, headers: corsHeaders });
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
     const orderId = genOrderId();
     const qrUrl = `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1`;
     let qrString = ''; let totalPayment = amount; let expiredAt = '';
-    try {
+    if (!proofOnly) try {
       const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
       const pjson: any = await pres.json().catch(() => ({}));
       const p = pjson?.payment || {};
@@ -77,14 +78,14 @@ Deno.serve(async (req) => {
 
     const { data: order, error: oerr } = await admin.from('orders').insert({
       user_id: user.id, user_phone: phone, item_title: `Top-up ${coins} koin`,
-      amount, status: 'pending', kind: 'coin_topup',
+      amount, status: proofOnly ? 'awaiting_approval' : 'pending', kind: 'coin_topup',
       coin_package_id: pkg.id, coin_amount: coins,
       pakasir_order_id: orderId, pakasir_qr_url: qrUrl,
     }).select('id').single();
     if (oerr) return new Response(JSON.stringify({ error: oerr.message }), { status: 500, headers: corsHeaders });
 
     return new Response(JSON.stringify({
-      ok: true, order_id: order.id, pakasir_order_id: orderId, amount, coins,
+      ok: true, proof_only: proofOnly, order_id: order.id, pakasir_order_id: orderId, amount, coins,
       qr_url: qrUrl, qr_string: qrString, total_payment: totalPayment, expired_at: expiredAt,
     }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (e) {

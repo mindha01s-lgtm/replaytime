@@ -5,7 +5,7 @@ import WaPhoneNotice from '@/components/WaPhoneNotice';
 import { checkWaNumber, waBlocksPurchase, type WaCheckStatus } from '@/lib/waCheck';
 import QRCode from 'qrcode';
 import { useNavigate } from 'react-router-dom';
-import { Coins, ArrowLeft, Loader2, CheckCircle2, Smartphone } from 'lucide-react';
+import { Coins, ArrowLeft, Loader2, CheckCircle2, Smartphone, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { rememberPendingOrder } from '@/lib/purchaseSync';
 import PendingApprovalNotice from '@/components/PendingApprovalNotice';
+import MembershipProofUpload from '@/components/MembershipProofUpload';
 
 interface Pkg { id: string; label: string; price_idr: number; coins: number; }
 interface Tx { id: string; delta: number; reason: string; created_at: string; }
@@ -29,6 +30,7 @@ function normalizePhone(raw: string) {
 }
 
 export default function Koin() {
+  const [proofOpen, setProofOpen] = useState(false);
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const [balance, setBalance] = useState<number>(0);
@@ -201,6 +203,7 @@ export default function Koin() {
               <div className="bg-white inline-block p-3 rounded"><img src={qrDataUrl} width={240} height={240} alt="QRIS" /></div>
               <div className="text-lg font-bold text-primary">Rp {pickedPkg?.price_idr.toLocaleString('id-ID')}</div>
               <p className="text-xs text-muted-foreground">Saldo koin masuk setelah pembayaran disetujui admin.</p>
+              <Button variant="outline" className="w-full gap-2" onClick={() => setProofOpen(true)}><Upload className="w-4 h-4" /> Kirim Bukti Transaksi</Button>
             </div>
           )}
           {paid && (
@@ -213,6 +216,15 @@ export default function Koin() {
           )}
         </DialogContent>
       </Dialog>
+      <MembershipProofUpload
+        open={proofOpen}
+        onOpenChange={setProofOpen}
+        showOrderId={orderId}
+        packageName={`Top-up ${pickedPkg?.coins || ''} koin`}
+        amount={pickedPkg?.price_idr || 0}
+        defaultPhone={phone}
+        defaultEmail={user?.email || ''}
+      />
     </div>
   );
 }

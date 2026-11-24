@@ -18,6 +18,8 @@ interface Props {
   amount?: number;
   defaultEmail?: string;
   defaultPhone?: string;
+  /** Buat pesanan menunggu persetujuan admin sebelum bukti dikirim (kartu show/replay, koin, membership). */
+  ensureOrder?: (phone: string, email: string) => Promise<{ orderId?: string; showOrderId?: string }>;
 }
 
 function normalizePhone(raw: string) {
@@ -28,7 +30,7 @@ function normalizePhone(raw: string) {
   return d;
 }
 
-export default function MembershipProofUpload({ open, onOpenChange, orderId, showOrderId, packageName = '', amount = 0, defaultEmail = '', defaultPhone = '' }: Props) {
+export default function MembershipProofUpload({ open, onOpenChange, orderId, showOrderId, packageName = '', amount = 0, defaultEmail = '', defaultPhone = '', ensureOrder }: Props) {
   const [email, setEmail] = useState(defaultEmail);
   const [phone, setPhone] = useState(defaultPhone);
   const [note, setNote] = useState('');
@@ -64,6 +66,8 @@ export default function MembershipProofUpload({ open, onOpenChange, orderId, sho
     if (!file) { toast.error('Pilih file bukti transaksi'); return; }
     setBusy(true);
     try {
+      let oid = orderId || null; let sid = showOrderId || null;
+      if (ensureOrder) { const r = await ensureOrder(ph, e); oid = r.orderId || oid; sid = r.showOrderId || sid; }
       const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
       const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
       const compressed = await compressImage(file, 0, 0.7);
@@ -76,8 +80,8 @@ export default function MembershipProofUpload({ open, onOpenChange, orderId, sho
       const proofId = crypto.randomUUID();
       const { error: insErr } = await supabase.from('membership_payment_proofs').insert({
         id: proofId,
-        order_id: orderId || null,
-        show_order_id: showOrderId || null,
+        order_id: oid,
+        show_order_id: sid,
         user_id: userId,
         email: e,
         phone: ph,
@@ -94,10 +98,10 @@ export default function MembershipProofUpload({ open, onOpenChange, orderId, sho
       const target = adminWaNumber(adminWa);
       if (target) {
         const msg = encodeURIComponent(
-          `Halo admin, saya sudah melakukan pembayaran membership.\n\n` +
+          `Halo admin, saya sudah melakukan pembayaran.\n\n` +
           (packageName ? `Paket: ${packageName}\n` : '') +
           (amount ? `Nominal: Rp ${amount.toLocaleString('id-ID')}\n` : '') +
-          (orderId ? `Order ID: ${orderId}\n` : '') +
+          ((oid || sid) ? `Order ID: ${oid || sid}\n` : '') +
           `Email: ${e}\nWhatsApp: ${ph}\n\nBukti transaksi sudah saya upload di website. Mohon dicek ya.`,
         );
         window.open(`https://wa.me/${target}?text=${msg}`, '_blank');

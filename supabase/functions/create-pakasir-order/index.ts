@@ -42,6 +42,7 @@ Deno.serve(async (req) => {
     }
     const showId = String(body.show_id ?? '');
     const replayId = String(body.replay_id ?? '');
+    const proofOnly = body.proof_only === true; // kirim bukti transaksi tanpa QRIS, admin menyetujui
     const kind = String(body.kind ?? 'show'); // 'show' | 'replay' | 'replay_only'
     const phone = normalizePhone(String(body.phone ?? ''));
 
@@ -130,7 +131,7 @@ Deno.serve(async (req) => {
     let qrString = '';
     let totalPayment = amount;
     let expiredAt = '';
-    try {
+    if (!proofOnly) try {
       const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
       const pjson: any = await pres.json().catch(() => ({}));
       const p = pjson?.payment || {};
@@ -163,7 +164,7 @@ Deno.serve(async (req) => {
       show_id: resolvedShowId,
       item_title: itemTitle,
       amount,
-      status: 'pending',
+      status: proofOnly ? 'awaiting_approval' : 'pending',
       kind,
       pakasir_order_id: orderId,
       pakasir_qr_url: qrUrl,
@@ -171,7 +172,7 @@ Deno.serve(async (req) => {
     if (orderErr) return new Response(JSON.stringify({ error: orderErr.message }), { status: 500, headers: corsHeaders });
 
     return new Response(JSON.stringify({
-      ok: true, order_id: order.id, pakasir_order_id: orderId, amount,
+      ok: true, proof_only: proofOnly, order_id: order.id, pakasir_order_id: orderId, amount,
       qr_url: qrUrl, qr_string: qrString, total_payment: totalPayment, expired_at: expiredAt,
     }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (e) {

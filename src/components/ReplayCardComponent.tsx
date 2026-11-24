@@ -2,6 +2,7 @@ import { useReplayDisplay } from '@/hooks/useReplayDisplay';
 import { useAdminWa } from '@/hooks/useAdminWa';
 import { adminWaLink } from '@/lib/adminWa';
 import PendingApprovalNotice from '@/components/PendingApprovalNotice';
+import ProofPurchaseButton from '@/components/ProofPurchaseButton';
 import { getApprovalState, type ApprovalState } from '@/lib/purchaseSync';
 import { displayShortTitle } from '@/lib/abbrev';
 import { memo, useEffect, useState, useMemo } from 'react';
@@ -386,6 +387,7 @@ function ReplayCardComponent({ replay, isUnlocked, onUnlock, onWatch, onUnlockAn
                   <Button type="button" variant="secondary" className="w-full gap-2" onClick={() => window.location.assign(`/replay/${replay.id}`)}>
                     <Lock className="w-4 h-4" /> Masukkan Sandi
                   </Button>
+                  <ProofPurchaseButton kind="replay_only" replayId={replay.id} title={`Replay • ${replay.title}`} amount={getReplayPrice(replay)} />
                 </>
               )}
               <Button asChild variant="outline" className="w-full border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground">
@@ -453,6 +455,7 @@ function ReplayCardComponent({ replay, isUnlocked, onUnlock, onWatch, onUnlockAn
               <Button type="button" variant="outline" className="w-full border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground" onClick={() => setShowPasswordDialog(true)}>
                 <Lock className="w-4 h-4 mr-2" /> Buka dengan Sandi
               </Button>
+              <ProofPurchaseButton kind="replay_only" replayId={replay.id} title={`Replay • ${replay.title}`} amount={getReplayPrice(replay)} />
             </div>
           )}
 

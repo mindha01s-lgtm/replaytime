@@ -41,6 +41,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
+    const proofOnly = body.proof_only === true;
     const package_id = String(body.package_id || '');
     const email = String(body.email || '').trim().toLowerCase();
     const phone = normalizePhone(String(body.phone || ''));
@@ -77,6 +78,10 @@ Deno.serve(async (req) => {
 
     const amount = Number(row.amount || 0);
     const orderId = genOrderId();
+    if (proofOnly) {
+      await admin.from('membership_orders').update({ status: 'awaiting_approval', pakasir_order_id: orderId, updated_at: new Date().toISOString() }).eq('id', row.order_id);
+      return new Response(JSON.stringify({ ok: true, proof_only: true, order_id: row.order_id, amount }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
 
     // Call Pakasir
     let qrString = ''; let totalPayment = amount; let expiredAt = '';

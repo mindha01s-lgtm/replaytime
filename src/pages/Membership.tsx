@@ -515,6 +515,14 @@ export default function Membership() {
         amount={orderAmount}
         defaultEmail={email}
         defaultPhone={phone}
+        ensureOrder={orderId || !picked ? undefined : async (ph, em) => {
+          const { data, error } = await supabase.functions.invoke('create-membership-order', { body: { proof_only: true, package_id: picked.id, phone: ph, email: em } });
+          const r = data as any;
+          if (error || !r?.order_id) throw new Error(r?.message || r?.error || 'Gagal membuat pesanan');
+          localStorage.setItem('replaytime-membership-order', JSON.stringify({ id: r.order_id, amount: r.amount, pkg: picked }));
+          setOrderId(r.order_id); setApprovalState('awaiting_approval');
+          return { orderId: r.order_id };
+        }}
       />
     </div>
   );
