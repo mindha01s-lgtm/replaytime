@@ -14,8 +14,21 @@ Deno.serve(async req => {
   const config = dokuConfiguration();
   const checks = [{ name: 'Pengaturan DOKU', ok: config.configured, detail: config.configured ? 'Tersimpan aman' : 'Belum lengkap: ' + config.missing.join(', ') }];
   let connected = false;
-  if (config.configured) { try { await testDokuConnection(); connected = true; } catch { /* no credential or token output */ } }
-  checks.push({ name: 'Koneksi DOKU', ok: connected, detail: connected ? 'Otorisasi berhasil' : 'Belum terhubung' });
+  let connectionDetail = 'Belum terhubung';
+  if (config.configured) {
+    try { await testDokuConnection(); connected = true; }
+    catch (error) {
+      // Only expose an allowlisted provider HTTP status, never raw errors,
+      // key validation results, signatures, tokens, or response bodies.
+      const http = error instanceof Error
+        ? /^Otorisasi DOKU gagal \(HTTP ([1-5]\d{2})\)\.$/.exec(error.message)
+        : null;
+      connectionDetail = http
+        ? `Otorisasi DOKU belum berhasil (HTTP ${http[1]}). Periksa konfigurasi SNAP pada akun DOKU yang sesuai dengan mode pembayaran.`
+        : 'Pemeriksaan koneksi belum selesai; belum ada hasil otorisasi DOKU yang dapat dipastikan. Periksa kembali pengaturan integrasi melalui formulir aman.';
+    }
+  }
+  checks.push({ name: 'Koneksi DOKU', ok: connected, detail: connected ? 'Otorisasi berhasil' : connectionDetail });
   checks.push({ name: 'Pembayaran live', ok: connected && config.environment === 'production', detail: config.environment === 'production' ? 'Mode live' : 'Mode test — tidak menerbitkan akses atau koin' });
   // Connection test is not a webhook verification or end-to-end payment test.
   return reply(200, { ok: checks.every(c => c.ok), environment: config.environment, checks });
