@@ -19,9 +19,8 @@ Deno.serve(async (req) => {
     if (!phone || !pin) return new Response(JSON.stringify({ error: 'missing_credentials' }), { status: 400, headers: corsHeaders });
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
+    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
     const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
-    if (!slug) return new Response(JSON.stringify({ error: 'pakasir_not_configured' }), { status: 500, headers: corsHeaders });
 
     // Verify reseller
     const { data: ok } = await admin.rpc('reseller_verify', { _phone: phone, _pin: pin });
@@ -54,6 +53,7 @@ Deno.serve(async (req) => {
         const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
         const pjson: any = await pres.json().catch(() => ({}));
         const p = pjson?.payment || {};
+      if (pjson.provider && pjson.provider !== 'pakasir') qrUrl = '';
         qrString = String(p.payment_number || '');
         totalPayment = Number(p.total_payment || amount);
         expiredAt = String(p.expired_at || '');
@@ -69,9 +69,10 @@ Deno.serve(async (req) => {
     } else {
       // Re-query existing QR to refresh string
       try {
-        const pres = await pakasirCreateQrisCompat(slug, orderId!, amount, apiKey);
+        const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
         const pjson: any = await pres.json().catch(() => ({}));
         const tx = pjson?.transaction || pjson?.payment || {};
+        if (pjson.provider && pjson.provider !== 'pakasir') qrUrl = '';
         qrString = String(tx.payment_number || '');
         totalPayment = Number(tx.total_payment || amount);
         expiredAt = String(tx.expired_at || '');

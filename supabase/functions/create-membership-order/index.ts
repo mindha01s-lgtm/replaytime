@@ -58,9 +58,8 @@ Deno.serve(async (req) => {
     const phoneError = await purchasePhoneError(admin, req, phone, false);
     if (phoneError) return new Response(JSON.stringify({ error: phoneError }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
+    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
     const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
-    if (!slug) return new Response(JSON.stringify({ error: 'pakasir_not_configured' }), { status: 500, headers: corsHeaders });
 
     // Reserve slot atomically — guest OK for QRIS (user_id may be null)
     const { data: rsv, error: rerr } = await admin.rpc('reserve_membership_slot', {
@@ -84,11 +83,12 @@ Deno.serve(async (req) => {
     }
 
     // Call Pakasir
-    let qrString = ''; let totalPayment = amount; let expiredAt = '';
+    let qrString = ''; let totalPayment = amount; let expiredAt = ''; let issuedProvider = '';
     try {
       const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
       const pjson: any = await pres.json().catch(() => ({}));
       const p = pjson?.payment || {};
+      issuedProvider = String(pjson.provider || 'pakasir');
       qrString = String(p.payment_number || '');
       totalPayment = Number(p.total_payment || amount);
       expiredAt = String(p.expired_at || '');
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'pakasir_unreachable', detail: String(e) }), { status: 502, headers: corsHeaders });
     }
 
-    const qrUrl = `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1`;
+    const qrUrl = issuedProvider === 'pakasir' ? `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1` : '';
     await admin.from('membership_orders').update({
       pakasir_order_id: orderId, pakasir_qr_url: qrUrl, updated_at: new Date().toISOString(),
     }).eq('id', row.order_id);

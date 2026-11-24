@@ -19,8 +19,8 @@ Deno.serve(async (req) => {
     }
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG')!;
-    const apiKey = Deno.env.get('PAKASIR_API_KEY')!;
+    const slug = (Deno.env.get('PAKASIR_PROJECT_SLUG') || '');
+    const apiKey = (Deno.env.get('PAKASIR_API_KEY') || '');
 
     const { data: ok } = await admin.rpc('reseller_verify', { _phone: phone, _pin: pin });
     if (!ok) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: corsHeaders });

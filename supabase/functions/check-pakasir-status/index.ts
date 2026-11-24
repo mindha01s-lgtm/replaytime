@@ -176,11 +176,8 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: 'missing order_id' }), { status: 400, headers: corsHeaders });
     }
 
-    const apiKey = Deno.env.get('PAKASIR_API_KEY');
-    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
-    if (!apiKey || !slug) {
-      return new Response(JSON.stringify({ error: 'pakasir not configured' }), { status: 503, headers: corsHeaders });
-    }
+    const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
+    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -214,7 +211,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      if (await holdMembershipForApproval(admin, mOrder, 'Pakasir')) {
+      if (await holdMembershipForApproval(admin, mOrder, 'QRIS')) {
         return new Response(JSON.stringify({ ok: true, status: mOrder.status, membership: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       }
 

@@ -178,7 +178,7 @@ async function processOrder(admin: ReturnType<typeof createClient>, order: any, 
       }
       return { id: order.id, status: verified.status || 'pending' };
     }
-    if (await holdForApproval(admin, order, 'Pakasir')) return { id: order.id, status: 'awaiting_approval' };
+    if (await holdForApproval(admin, order, 'QRIS')) return { id: order.id, status: 'awaiting_approval' };
   } else if (order.status !== 'paid') {
     return { id: order.id, skipped: 'payment_not_verified' };
   }
@@ -380,11 +380,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 
-  const apiKey = Deno.env.get('PAKASIR_API_KEY');
-  const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
-  if (!apiKey || !slug) {
-    return new Response(JSON.stringify({ error: 'pakasir not configured' }), { status: 503, headers: corsHeaders });
-  }
+  const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
+  const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: settings } = await admin
@@ -481,7 +478,7 @@ Deno.serve(async (req) => {
 
         const verified = await verifyPakasirPaid(apiKey, slug, mo.pakasir_order_id, Number(mo.amount || 0));
         if (mo.status !== 'paid' && !verified.paid) { memResults.push({ id: mo.id, status: verified.status || 'pending' }); continue; }
-        if (await holdMembershipForApproval(admin, mo, 'Pakasir')) { memResults.push({ id: mo.id, status: mo.status }); continue; }
+        if (await holdMembershipForApproval(admin, mo, 'QRIS')) { memResults.push({ id: mo.id, status: mo.status }); continue; }
 
         let tok: any = null;
         if (!mo.membership_token_id) {

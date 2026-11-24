@@ -51,9 +51,8 @@ Deno.serve(async (req) => {
     const phoneError = await purchasePhoneError(admin, req, phone, true);
     if (phoneError) return new Response(JSON.stringify({ error: phoneError }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
+    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
     const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
-    if (!slug) return new Response(JSON.stringify({ error: 'pakasir_not_configured' }), { status: 500, headers: corsHeaders });
 
     const { data: pkg } = await admin.from('coin_packages').select('*').eq('id', packageId).eq('enabled', true).maybeSingle();
     if (!pkg) return new Response(JSON.stringify({ error: 'package_not_found' }), { status: 404, headers: corsHeaders });
@@ -62,12 +61,13 @@ Deno.serve(async (req) => {
     if (amount < 100 || coins <= 0) return new Response(JSON.stringify({ error: 'invalid_package' }), { status: 400, headers: corsHeaders });
 
     const orderId = genOrderId();
-    const qrUrl = `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1`;
+    let qrUrl = `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1`;
     let qrString = ''; let totalPayment = amount; let expiredAt = '';
     if (!proofOnly) try {
       const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey);
       const pjson: any = await pres.json().catch(() => ({}));
       const p = pjson?.payment || {};
+      if (pjson.provider && pjson.provider !== 'pakasir') qrUrl = '';
       qrString = String(p.payment_number || '');
       totalPayment = Number(p.total_payment || amount);
       expiredAt = String(p.expired_at || '');

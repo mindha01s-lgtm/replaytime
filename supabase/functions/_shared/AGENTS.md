@@ -1,2 +1,3 @@
-- Route every QRIS create/verify through payment-router.ts (via pakasir.ts compat names): admin picks primary/backup in site_settings; GoBiz/PayNotif use unique amounts in payment_unique_amounts and orders are verified only on the issuing provider, so fallback never double-credits.
-- Per-show QRIS (active_shows.static_qris, server-only) goes through routerCreateQris: exact-price dynamic QR, verified by PayNotif/GoBiz when ready, else provider 'manual' (proof + admin approval).
+- Route QRIS create/verify through payment-router.ts using legacy pakasir.ts names; store the issuing gateway, QR and reference privately, so creation fallback never changes verification or reissues existing invoices.
+- WijayaPay uses server-only credentials because its body authentication and per-reference MD5 signature cannot be represented by connector auth injection; callbacks require signature plus strict status/ref/amount verification and reuse check-pakasir-status for existing approval rules.
+- Per-show static QR remains exact-price manual proof payment after notification gateways are removed; do not verify a merchant-owned QR against an unrelated gateway invoice.

@@ -61,8 +61,7 @@ Deno.serve(async (req) => {
     const phoneError = await purchasePhoneError(admin, req, phone, false);
     if (phoneError) return new Response(JSON.stringify({ error: phoneError }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
-    if (!slug) return new Response(JSON.stringify({ error: 'pakasir not configured' }), { status: 500, headers: corsHeaders });
+    const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
 
 
     // Rate limit: max 5 pending orders per phone in last 10 minutes
@@ -126,7 +125,7 @@ Deno.serve(async (req) => {
     if (!amount || amount < 100) return new Response(JSON.stringify({ error: 'invalid amount' }), { status: 400, headers: corsHeaders });
 
     const orderId = genOrderId();
-    const qrUrl = `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1`;
+    let qrUrl = `https://app.pakasir.com/pay/${slug}/${orderId}?amount=${amount}&qris_only=1`;
     const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
 
     // Call Pakasir API to get raw QRIS string so we can render it in our own UI.
@@ -137,6 +136,7 @@ Deno.serve(async (req) => {
       const pres = await pakasirCreateQrisCompat(slug, orderId, amount, apiKey, showQr);
       const pjson: any = await pres.json().catch(() => ({}));
       const p = pjson?.payment || {};
+      if (pjson.provider && pjson.provider !== 'pakasir') qrUrl = '';
       qrString = String(p.payment_number || '');
       totalPayment = Number(p.total_payment || amount);
       expiredAt = String(p.expired_at || '');

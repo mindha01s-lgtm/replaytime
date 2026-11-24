@@ -72,9 +72,9 @@ function buildMessage(tpl: string, v: Record<string, string>) {
 }
 
 async function pakasirIsPaid(orderId: string, amount: number): Promise<boolean> {
-  const apiKey = Deno.env.get('PAKASIR_API_KEY');
-  const slug = Deno.env.get('PAKASIR_PROJECT_SLUG');
-  if (!apiKey || !slug || !orderId) return false;
+  const apiKey = Deno.env.get('PAKASIR_API_KEY') || '';
+  const slug = Deno.env.get('PAKASIR_PROJECT_SLUG') || '';
+  if (!orderId) return false;
   try {
     const v = await verifyPakasirPaidStrict(apiKey, slug, orderId, Number(amount));
     return v.paid;

@@ -225,6 +225,13 @@
       "when": 1795491452488,
       "tag": "0031_show_static_qris",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795497020125,
+      "tag": "0032_wijayapay_payment_references",
+      "breakpoints": true
     }
   ]
 }

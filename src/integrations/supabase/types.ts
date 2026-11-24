@@ -1774,6 +1774,7 @@ export type Database = {
           order_ref: string
           paid_at: string | null
           provider: string
+          qr_string: string | null
           unique_amount: number
         }
         Insert: {
@@ -1785,6 +1786,7 @@ export type Database = {
           order_ref: string
           paid_at?: string | null
           provider: string
+          qr_string?: string | null
           unique_amount: number
         }
         Update: {
@@ -1796,6 +1798,7 @@ export type Database = {
           order_ref?: string
           paid_at?: string | null
           provider?: string
+          qr_string?: string | null
           unique_amount?: number
         }
         Relationships: []

@@ -8,7 +8,7 @@ export function crc16ccitt(s: string): string {
   return crc.toString(16).toUpperCase().padStart(4, '0');
 }
 
-function parseTlv(s: string): { tag: string; value: string }[] {
+export function parseTlv(s: string): { tag: string; value: string }[] {
   const out: { tag: string; value: string }[] = [];
   let i = 0;
   while (i + 4 <= s.length) {

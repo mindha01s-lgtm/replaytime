@@ -748,7 +748,7 @@ export default function Admin() {
                 { v: 'bundle', label: 'Bundel Show', Icon: Key },
                 { v: 'mb_proofs', label: 'Bukti Transaksi', Icon: Upload },
                 { v: 'replay_off', label: 'Replay Off', Icon: Eye },
-                { v: 'pakasir', label: 'Pakasir Webhook', Icon: Settings },
+                { v: 'pakasir', label: 'Payment Gateway', Icon: Settings },
                 { v: 'coins', label: 'Koin', Icon: Sparkles },
                 { v: 'game', label: 'Game & Hadiah', Icon: Sparkles },
                 { v: 'users', label: 'Manajemen User', Icon: Users },
@@ -775,7 +775,7 @@ export default function Admin() {
           </SheetContent>
         </Sheet>
         <Button variant="ghost" size="icon" onClick={() => navigate('/')} className="shrink-0" title="Beranda"><ArrowLeft className="w-5 h-5" /></Button>
-        <h1 className="text-base sm:text-xl font-bold font-sans text-foreground flex-1 min-w-0 truncate">Admin · {(['reseller_audit', 'reseller_billing', 'reseller_pricing'].includes(activeTab) ? 'Reseller' : ['membership', 'mb_users', 'mb_packages'].includes(activeTab) ? 'Membership' : ['security', 'ip_manager'].includes(activeTab) ? 'Keamanan' : ({ replays: 'Replay', shows: 'Streaming Show', members: 'Member', bot: 'Bot WA', history: 'Riwayat', live_monitor: 'Live & Buat Link', token_factory: 'Token Factory', bundle: 'Bundel Show', mb_proofs: 'Bukti Transaksi', replay_off: 'Replay Off', pakasir: 'Pakasir Webhook', coins: 'Koin', game: 'Game & Hadiah', users: 'Manajemen User', preview: 'Preview', comments: 'Komentar', settings: 'Setelan' } as Record<string, string>)[activeTab])}</h1>
+        <h1 className="text-base sm:text-xl font-bold font-sans text-foreground flex-1 min-w-0 truncate">Admin · {(['reseller_audit', 'reseller_billing', 'reseller_pricing'].includes(activeTab) ? 'Reseller' : ['membership', 'mb_users', 'mb_packages'].includes(activeTab) ? 'Membership' : ['security', 'ip_manager'].includes(activeTab) ? 'Keamanan' : ({ replays: 'Replay', shows: 'Streaming Show', members: 'Member', bot: 'Bot WA', history: 'Riwayat', live_monitor: 'Live & Buat Link', token_factory: 'Token Factory', bundle: 'Bundel Show', mb_proofs: 'Bukti Transaksi', replay_off: 'Replay Off', pakasir: 'Payment Gateway', coins: 'Koin', game: 'Game & Hadiah', users: 'Manajemen User', preview: 'Preview', comments: 'Komentar', settings: 'Setelan' } as Record<string, string>)[activeTab])}</h1>
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <Button size="sm" onClick={() => { resetForm(); setShowAddDialog(true); }} className="text-xs sm:text-sm">
             <Plus className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">Tambah</span>
