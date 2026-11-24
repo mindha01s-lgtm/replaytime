@@ -1,3 +1,4 @@
+import PaymentGatewayAdmin from '@/components/admin/PaymentGatewayAdmin';
 import { abbreviateTitle } from '@/lib/abbrev';
 import LiveMonitorAdmin from '@/components/admin/LiveMonitorAdmin';
 import GameAdmin from '@/components/admin/GameAdmin';
@@ -813,7 +814,7 @@ export default function Admin() {
           <TabsContent value="mb_packages"><MembershipPackagesAdmin /></TabsContent>
           <TabsContent value="mb_proofs"><MembershipProofsAdmin /></TabsContent>
           <TabsContent value="replay_off"><ReplayOffAdmin /></TabsContent>
-          <TabsContent value="pakasir"><PakasirAdmin /></TabsContent>
+          <TabsContent value="pakasir" className="space-y-4"><PaymentGatewayAdmin /><PakasirAdmin /></TabsContent>
           <TabsContent value="coins"><CoinAdmin /></TabsContent>
           <TabsContent value="game"><GameAdmin /></TabsContent>
           <TabsContent value="users"><UserManagement /></TabsContent>

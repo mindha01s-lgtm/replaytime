@@ -25,7 +25,7 @@ function pick(obj: Record<string, unknown>, keys: string[]): unknown {
   return undefined;
 }
 
-export async function verifyPakasirPaidStrict(
+export async function verifyPakasirOnly(
   apiKey: string,
   slug: string,
   pakasirOrderId: string,
@@ -105,7 +105,7 @@ export async function pakasirV2Create(
 
 // Pengganti fetch transactioncreate/qris v1: mengembalikan objek mirip Response
 // dengan json() berbentuk lama { payment: { payment_number, total_payment, expired_at } }.
-export async function pakasirCreateQrisCompat(slug: string, orderId: string, amount: number, apiKey: string) {
+export async function pakasirCreateOnly(slug: string, orderId: string, amount: number, apiKey: string) {
   const r = await pakasirV2Create(apiKey, slug, orderId, amount);
   const b = r.body || {};
   const payment = {
@@ -147,4 +147,16 @@ async function verifyV2(apiKey: string, slug: string, orderId: string, amt: numb
     return { paid: false, status: 'mismatch', detail: `amount_mismatch:${body.amount}!=${amt}` };
   }
   return { paid: true, status };
+}
+
+// ===== Router pembayaran (Utama/Cadangan) =====
+// Nama lama tetap dipakai semua fungsi pembelian; jalur sebenarnya dipilih payment-router.
+import { routerCreateQris, routerVerifyPaid } from './payment-router.ts';
+export async function pakasirCreateQrisCompat(slug: string, orderId: string, amount: number, apiKey: string) {
+  return await routerCreateQris(orderId, amount, () => pakasirCreateOnly(slug, orderId, amount, apiKey));
+}
+export async function verifyPakasirPaidStrict(
+  apiKey: string, slug: string, pakasirOrderId: string, amount: number, timeoutMs = 12000,
+): Promise<PakasirVerifyResult> {
+  return await routerVerifyPaid(pakasirOrderId, amount, () => verifyPakasirOnly(apiKey, slug, pakasirOrderId, amount, timeoutMs));
 }

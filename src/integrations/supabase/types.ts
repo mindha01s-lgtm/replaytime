@@ -1734,6 +1734,69 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_gateway_state: {
+        Row: {
+          config: Json
+          last_error: string | null
+          last_ok_at: string | null
+          provider: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          last_error?: string | null
+          last_ok_at?: string | null
+          provider: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          last_error?: string | null
+          last_ok_at?: string | null
+          provider?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_unique_amounts: {
+        Row: {
+          base_amount: number
+          created_at: string
+          expires_at: string
+          fallback_used: boolean
+          matched_ref: string | null
+          order_ref: string
+          paid_at: string | null
+          provider: string
+          unique_amount: number
+        }
+        Insert: {
+          base_amount: number
+          created_at?: string
+          expires_at?: string
+          fallback_used?: boolean
+          matched_ref?: string | null
+          order_ref: string
+          paid_at?: string | null
+          provider: string
+          unique_amount: number
+        }
+        Update: {
+          base_amount?: number
+          created_at?: string
+          expires_at?: string
+          fallback_used?: boolean
+          matched_ref?: string | null
+          order_ref?: string
+          paid_at?: string | null
+          provider?: string
+          unique_amount?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -3754,6 +3817,15 @@ export type Database = {
           _user: string
         }
         Returns: Json
+      }
+      service_reserve_unique_amount: {
+        Args: {
+          _base: number
+          _fallback?: boolean
+          _provider: string
+          _ref: string
+        }
+        Returns: number
       }
       service_send_live_chat: {
         Args: { _message: Json; _sender: Json }
