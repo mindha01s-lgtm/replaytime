@@ -2,12 +2,12 @@
 // Pesanan selalu diperiksa di jalur tempat QRIS-nya dibuat (dicatat di payment_unique_amounts).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { makeDynamicQris } from './qris-dynamic.ts';
+import { paynotifRequest } from './paynotif-client.ts';
 
 import { orderProviders, matchGobiz, matchPaynotif, PROVIDERS, type Provider } from './payment-match.ts';
 export { PROVIDERS, orderProviders };
 export type { Provider };
 const GOMERCH = 'https://pg-gomerch-rs.vercel.app';
-const PAYNOTIF = 'https://paynotif.vercel.app';
 const TIMEOUT = 8000;
 
 type Db = ReturnType<typeof createClient>;
@@ -76,19 +76,18 @@ export async function gobizMutasi(force = false): Promise<any[]> {
 }
 
 // ---------- PayNotif ----------
-function paynotifKey() { return Deno.env.get('PAYNOTIF_API_KEY') || ''; }
 export async function paynotifPending(): Promise<any[]> {
-  const key = paynotifKey();
-  if (!key) throw new Error('paynotif_not_configured');
-  const r = await fetch(`${PAYNOTIF}/api/pending?key=${encodeURIComponent(key)}`, { signal: AbortSignal.timeout(TIMEOUT) });
+  const r = await paynotifRequest((name) => Deno.env.get(name));
   const d = (await r.json().catch(() => ({}))) as any;
-  if (!r.ok || !d?.success) { await setState('paynotif', { status: 'error', last_error: String(d?.message || `http_${r.status}`).slice(0, 200) }); throw new Error('paynotif_unreachable'); }
+  if (!r.ok || !d?.success || !Array.isArray(d.data)) {
+    await setState('paynotif', { status: 'error', last_error: `PayNotif tidak dapat diperiksa (HTTP ${r.status}).` });
+    throw new Error('paynotif_unreachable');
+  }
   await setState('paynotif', { status: 'connected', last_ok_at: new Date().toISOString(), last_error: null });
   return Array.isArray(d.data) ? d.data : [];
 }
 async function paynotifDelete(amount: number) {
-  const key = paynotifKey();
-  await fetch(`${PAYNOTIF}/api/pending/${amount}?key=${encodeURIComponent(key)}`, { method: 'DELETE', signal: AbortSignal.timeout(TIMEOUT) }).catch(() => {});
+  await paynotifRequest((name) => Deno.env.get(name), amount).catch(() => {});
 }
 
 // ---------- Kesiapan ----------

@@ -4,6 +4,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { db, getChoice, getState, setState, providerReady, gobizRequestOtp, gobizVerifyOtp, PROVIDERS } from '../_shared/payment-router.ts';
 import { isValidStaticQris } from '../_shared/qris-dynamic.ts';
+import { paynotifConfigured } from '../_shared/paynotif-client.ts';
 
 const J = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
       const s = await getState(p);
       states[p] = {
         status: s.status, last_ok_at: s.last_ok_at, last_error: s.last_error,
-        static_qr_set: !!s.config?.static_qr, connected: p === 'gobiz' ? !!s.config?.access_token : !!Deno.env.get('PAYNOTIF_API_KEY'),
+        static_qr_set: !!s.config?.static_qr, connected: p === 'gobiz' ? !!s.config?.access_token : paynotifConfigured((name) => Deno.env.get(name)),
         merchant_id: p === 'gobiz' ? (s.config?.merchant_id || '') : undefined,
         merchant_name: p === 'gobiz' ? (s.config?.merchant_name || '') : undefined,
         phone: p === 'gobiz' ? (s.config?.phone || '') : undefined,
