@@ -40,3 +40,4 @@
 - Gate Telegram buyer callbacks and direct order payloads through the shared telegram-purchase-policy; retain historical fulfillment and private admin commands so disabling sales never strands paid buyers.
 - Reschedule existing payment reconciliation jobs in place, never add a duplicate provider poller; webhook fulfillment stays immediate and the shared-backend schedule is applied once.
 - Keep latest WhatsApp history reads bounded and indexed by created_at or (related_order_id, created_at); measure plans before adding indexes so retry checks never scan the whole outbox unnecessarily.
+- Route every QRIS create/verify through _shared/payment-router.ts (called from pakasir.ts compat names): admin picks primary/backup in site_settings payment_primary/payment_backup; GoBiz (GoPay Merchant) and PayNotif use unique amounts reserved in payment_unique_amounts and orders are always verified on the provider that issued them, so fallback never double-credits.
