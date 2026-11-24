@@ -1,11 +1,16 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## WijayaPay menggantikan PayNotif/GoBiz
+- [ ] Tambahkan WijayaPay pada jalur utama/cadangan, QRIS, verifikasi ketat dan webhook dengan alur persetujuan yang sudah ada.
+- [ ] Hapus kode dan pilihan PayNotif/GoBiz serta putus koneksi; pertahankan pesanan lama untuk bukti manual.
+- [ ] Hubungkan kredensial WijayaPay, verifikasi panel admin dan jalur pembelian; pembayaran nyata memerlukan transaksi pengguna.
+
 ## PayNotif dan perbandingan lima layanan
 - [x] Baca dokumentasi PayNotif, ShopeePay, GoPay Merchant, WeKios, dan MerchantQris; bedakan klaim situs dari hasil transaksi yang benar-benar diuji.
 - [x] Hubungkan PayNotif melalui koneksi aman dan gunakan koneksi itu untuk membaca/menghapus notifikasi pada jalur pembayaran bersama.
 - [x] Koneksi PayNotif mengembalikan HTTP 200/success dan nol notifikasi; 27 tes lulus, sepuluh fungsi diterapkan. Panel admin Dhy diperiksa pada ponsel: kunci tersimpan, Uji menolak static_qr_missing dengan benar, tidak membuat pesanan atau mengganti jalur aktif.
 - [x] Pasang QRIS GoPay dari gambar pengguna (Rhaliaqoh, Hiburan) pada PayNotif; isi QRIS dan CRC valid, tersimpan melalui panel admin dan tetap ada setelah muat ulang; pilihan Pakasir/none tidak berubah.
-- [ ] Uji pembayaran PayNotif nyata — QRIS GoPay sudah terpasang; masih memerlukan HP Android forwarder aktif pada aplikasi penerima dan pembayaran nyata; jangan mengganti jalur aktif sebelum siap.
+- [x] Uji PayNotif dibatalkan karena pengguna meminta menghapus layanan ini dan menggantinya dengan WijayaPay.
 
 ## Pelaporan kegagalan DOKU
 - [x] Samakan pesan aman pada pemeriksaan admin, pembuatan QRIS, pengecekan status, dan pemberitahuan DOKU tanpa mengganti Pakasir atau mengubah transaksi; empat fungsi diterapkan.
