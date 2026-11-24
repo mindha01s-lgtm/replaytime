@@ -3,6 +3,7 @@ import { isRequestBlocked } from './user-block.ts';
 import { waGuard } from './wa-check.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { dokuCreateQrisCompat, dokuConfiguration } from './doku.ts';
+import { dokuDiagnostic } from './doku-diagnostic.ts';
 // Create a DOKU dynamic QRIS order for an active show purchase.
 // Each call creates a NEW order_id; webhook will deliver token via WhatsApp.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -137,10 +138,10 @@ Deno.serve(async (req) => {
       totalPayment = Number(p.total_payment || amount);
       expiredAt = String(p.expired_at || '');
       if (!pres.ok || !qrString) {
-        return new Response(JSON.stringify({ error: 'doku_create_failed', detail: pjson }), { status: 502, headers: corsHeaders });
+        return new Response(JSON.stringify({ error: 'doku_create_failed', diagnostic: dokuDiagnostic(null) }), { status: 502, headers: corsHeaders });
       }
     } catch (e) {
-      return new Response(JSON.stringify({ error: 'doku_unreachable', detail: String(e) }), { status: 502, headers: corsHeaders });
+      return new Response(JSON.stringify({ error: 'doku_unreachable', diagnostic: dokuDiagnostic(e) }), { status: 502, headers: corsHeaders });
     }
 
     // Capture user_id from JWT if logged in (required for QRIS purchase, but allow guest fallback for replay_only — frontend enforces login)
@@ -167,13 +168,13 @@ Deno.serve(async (req) => {
       pakasir_order_id: orderId,
       pakasir_qr_url: qrUrl,
     }).select('id').single();
-    if (orderErr) return new Response(JSON.stringify({ error: orderErr.message }), { status: 500, headers: corsHeaders });
+    if (orderErr) return new Response(JSON.stringify({ error: 'order_save_failed', message: 'Belum dapat menyimpan pesanan. Jangan membayar tagihan sebelum pesanan tersedia.' }), { status: 500, headers: corsHeaders });
 
     return new Response(JSON.stringify({
       ok: true, order_id: order.id, pakasir_order_id: orderId, amount,
       qr_url: qrUrl, qr_string: qrString, total_payment: totalPayment, expired_at: expiredAt,
     }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: 'doku_create_failed', diagnostic: dokuDiagnostic(e) }), { status: 500, headers: corsHeaders });
   }
 });

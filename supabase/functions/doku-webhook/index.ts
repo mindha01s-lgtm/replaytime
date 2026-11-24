@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import { dokuConfiguration, validateDokuNotification, verifyDokuPaidStrict } from '../_shared/doku.ts';
+import { dokuDiagnostic } from '../_shared/doku-diagnostic.ts';
 
 const schema = z.object({ originalPartnerReferenceNo: z.string().regex(/^dk[a-zA-Z0-9_-]{1,62}$/), originalReferenceNo: z.string().min(1).max(64) }).passthrough();
 const respond = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -22,7 +23,7 @@ Deno.serve(async req => {
     if (!txn || txn.reference_no !== parsed.data.originalReferenceNo) return respond(404, { error: 'invoice_not_found' });
     // Notification status/amount are never used as proof. Query DOKU independently.
     const verified = await verifyDokuPaidStrict('', '', parsed.data.originalPartnerReferenceNo, Number(txn.amount));
-    if (!verified.paid) return respond(503, { error: 'payment_not_verified' });
+    if (!verified.paid) return respond(503, { error: 'payment_not_verified', status: verified.status, diagnostic: verified.diagnostic });
     for (const table of ['orders', 'membership_orders']) {
       const { data: order } = await admin.from(table).select('id').eq('pakasir_order_id', parsed.data.originalPartnerReferenceNo).maybeSingle();
       if (!order) continue;
@@ -35,5 +36,5 @@ Deno.serve(async req => {
       if (error) return respond(503, { error: 'bill_retry_required' });
     }
     return respond(200, { responseMessage: 'Successful' });
-  } catch { return respond(503, { error: 'notification_retry_required' }); }
+  } catch (error) { return respond(503, { error: 'notification_retry_required', diagnostic: dokuDiagnostic(error) }); }
 });

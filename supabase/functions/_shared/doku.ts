@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { inspectDokuPayment, dokuInvoiceReusable, snapSignature } from './doku-rules.ts';
+import { dokuDiagnostic, type DokuDiagnostic } from './doku-diagnostic.ts';
 
 export const PAID_STATUSES = new Set(['paid']);
 const GENERATE = '/snap-adapter/b2b/v1.0/qr/qr-mpm-generate';
@@ -93,7 +94,7 @@ function qrResponse(row: { qr_content: string; amount: number; expires_at: strin
   const payment = { payment_number: row.qr_content, total_payment: row.amount, expired_at: row.expires_at };
   return { ok: true, status: 200, json: async () => ({ payment, transaction: payment }) };
 }
-export async function verifyDokuPaidStrict(_secret: string, _clientId: string, orderId: string, amount: number, timeout = 12000) {
+export async function verifyDokuPaidStrict(_secret: string, _clientId: string, orderId: string, amount: number, timeout = 12000): Promise<{ paid: boolean; status: string; diagnostic?: DokuDiagnostic }> {
   if (!orderId?.startsWith('dk')) return { paid: false, status: 'legacy_provider_disabled' };
   if (!dokuConfiguration().configured) return { paid: false, status: 'not_configured' };
   try {
@@ -106,7 +107,7 @@ export async function verifyDokuPaidStrict(_secret: string, _clientId: string, o
     const result = inspectDokuPayment(data, orderId, row.reference_no, amount);
     await admin.from('doku_transactions').update({ status: result.status, checked_at: new Date().toISOString() }).eq('order_id', orderId);
     return result;
-  } catch { return { paid: false, status: 'unreachable' }; }
+  } catch (error) { return { paid: false, status: 'unreachable', diagnostic: dokuDiagnostic(error) }; }
 }
 export async function validateDokuNotification(req: Request, body: Record<string, unknown>) {
   const c = config();

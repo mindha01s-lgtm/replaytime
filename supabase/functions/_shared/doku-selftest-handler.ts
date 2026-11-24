@@ -1,6 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { dokuConfiguration, testDokuConnection } from './doku.ts';
+import { dokuDiagnostic, type DokuDiagnostic } from './doku-diagnostic.ts';
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   const reply = (status: number, data: unknown) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -15,21 +16,16 @@ Deno.serve(async req => {
   const checks = [{ name: 'Pengaturan DOKU', ok: config.configured, detail: config.configured ? 'Tersimpan aman' : 'Belum lengkap: ' + config.missing.join(', ') }];
   let connected = false;
   let connectionDetail = 'Belum terhubung';
+  let diagnostic: DokuDiagnostic | undefined;
   if (config.configured) {
     try { await testDokuConnection(); connected = true; }
     catch (error) {
-      // Only expose an allowlisted provider HTTP status, never raw errors,
-      // key validation results, signatures, tokens, or response bodies.
-      const http = error instanceof Error
-        ? /^Otorisasi DOKU gagal \(HTTP ([1-5]\d{2})\)\.$/.exec(error.message)
-        : null;
-      connectionDetail = http
-        ? `Otorisasi DOKU belum berhasil (HTTP ${http[1]}). Periksa konfigurasi SNAP pada akun DOKU yang sesuai dengan mode pembayaran.`
-        : 'Pemeriksaan koneksi belum selesai; belum ada hasil otorisasi DOKU yang dapat dipastikan. Periksa kembali pengaturan integrasi melalui formulir aman.';
+      diagnostic = dokuDiagnostic(error);
+      connectionDetail = diagnostic.message;
     }
   }
   checks.push({ name: 'Koneksi DOKU', ok: connected, detail: connected ? 'Otorisasi berhasil' : connectionDetail });
   checks.push({ name: 'Pembayaran live', ok: connected && config.environment === 'production', detail: config.environment === 'production' ? 'Mode live' : 'Mode test — tidak menerbitkan akses atau koin' });
   // Connection test is not a webhook verification or end-to-end payment test.
-  return reply(200, { ok: checks.every(c => c.ok), environment: config.environment, checks });
+  return reply(200, { ok: checks.every(c => c.ok), environment: config.environment, checks, diagnostic });
 });

@@ -1,5 +1,9 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Pelaporan kegagalan DOKU
+- [x] Samakan pesan aman pada pemeriksaan admin, pembuatan QRIS, pengecekan status, dan pemberitahuan DOKU tanpa mengganti Pakasir atau mengubah transaksi; empat fungsi diterapkan.
+- [x] Dua belas tes penyaringan dan pembayaran lulus; uji layanan sebagai admin mengembalikan diagnostic unavailable secara aman. Kolom input yang salah belum dapat dipastikan; transaksi asli dan pemberitahuan pembayaran nyata tidak diuji.
+
 ## Nomor pembeli dan persetujuan top-up
 - [x] Larang nomor admin di semua pembelian, wajibkan nomor akun untuk top-up dan pembelian koin; pengaman server dan database, nomor admin tidak dapat dipakai sebagai nomor profil non-admin.
 - [x] Blokir satu akun non-admin yang terbukti top-up memakai nomor admin dan cabut token show/replay/bundel miliknya; query mengonfirmasi blokir aktif dan nol token show yang belum dicabut, admin asli tidak disentuh.

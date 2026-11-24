@@ -10,6 +10,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { waDedupKey, claimWaSend, markWaSent } from './wa-guard.ts';
 import { sendTelegramByPhone } from './telegram.ts';
 import { verifyDokuPaidStrict, PAID_STATUSES as STRICT_PAID_STATUSES } from './doku.ts';
+import { dokuDiagnostic } from './doku-diagnostic.ts';
 import { issueBundleToken } from './bundle.ts';
 
 
@@ -204,7 +205,7 @@ Deno.serve(async (req) => {
         const verified = await verifyDokuPaid(apiKey, slug, mOrder.pakasir_order_id, Number(mOrder.amount || 0));
         paid = verified.paid;
         if (!paid) {
-          return new Response(JSON.stringify({ ok: true, status: verified.status || 'pending', membership: true }), {
+          return new Response(JSON.stringify({ ok: true, status: verified.status || 'pending', membership: true, diagnostic: verified.diagnostic }), {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         }
@@ -224,7 +225,7 @@ Deno.serve(async (req) => {
             wa_last_attempt_at: new Date().toISOString(),
             wa_last_error: 'finalize_failed:' + ferr.message,
           }).eq('id', mOrder.id);
-          return new Response(JSON.stringify({ error: 'finalize_failed', detail: ferr.message }), { status: 500, headers: corsHeaders });
+          return new Response(JSON.stringify({ error: 'finalize_failed', message: 'Pemrosesan membership belum berhasil. Minta admin memeriksa pesanan yang sama.' }), { status: 500, headers: corsHeaders });
         }
         tok = Array.isArray(fin) ? fin[0] : fin;
       } else {
@@ -327,7 +328,7 @@ Deno.serve(async (req) => {
     if (order.status !== 'paid') {
       const verified = await verifyDokuPaid(apiKey, slug, order.pakasir_order_id || '', Number(order.amount || 0));
       if (!verified.paid) {
-        return new Response(JSON.stringify({ ok: true, status: verified.status || 'pending' }), {
+        return new Response(JSON.stringify({ ok: true, status: verified.status || 'pending', diagnostic: verified.diagnostic }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
@@ -521,6 +522,6 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: 'doku_status_failed', diagnostic: dokuDiagnostic(e) }), { status: 500, headers: corsHeaders });
   }
 });
