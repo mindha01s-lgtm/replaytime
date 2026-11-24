@@ -1,1 +1,2 @@
 - Route every QRIS create/verify through payment-router.ts (via pakasir.ts compat names): admin picks primary/backup in site_settings; GoBiz/PayNotif use unique amounts in payment_unique_amounts and orders are verified only on the issuing provider, so fallback never double-credits.
+- Per-show QRIS (active_shows.static_qris, server-only) goes through routerCreateQris: exact-price dynamic QR, verified by PayNotif/GoBiz when ready, else provider 'manual' (proof + admin approval).

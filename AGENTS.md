@@ -40,4 +40,3 @@
 - Gate Telegram buyer callbacks and direct order payloads through the shared telegram-purchase-policy; retain historical fulfillment and private admin commands so disabling sales never strands paid buyers.
 - Reschedule existing payment reconciliation jobs in place, never add a duplicate provider poller; webhook fulfillment stays immediate and the shared-backend schedule is applied once.
 - Keep latest WhatsApp history reads bounded and indexed by created_at or (related_order_id, created_at); measure plans before adding indexes so retry checks never scan the whole outbox unnecessarily.
-- Per-show static QRIS lives in active_shows.static_qris (validated in manage-live, read only server-side); create-pakasir-order passes it to routerCreateQris, which makes it dynamic at the exact price and verifies via PayNotif/GoBiz when ready, else provider 'manual' (proof + admin approval). Gallery photos named "QRIS <judul> <harga>" are decoded in the browser during bulk import.
