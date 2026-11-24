@@ -3,7 +3,7 @@
 ## Tujuan
 Admin bisa memilih jalur pembayaran **Utama** dan **Cadangan** dari panel admin. Jika jalur utama gagal membuat QRIS, website otomatis memakai jalur cadangan yang tersedia. Pakasir tetap bisa dipilih; DOKU tetap terpisah sampai diaktifkan.
 
-Pilihan jalur: **Pakasir**, **GoBiz (QRIS GoPay Merchant)**, **PayNotif (notifikasi HP Android)**.
+Pilihan jalur: **Pakasir**, **GoBiz (akun GoPay Merchant via GoBiz, QRIS GoPay Merchant — bukan GoPay pribadi)**, **PayNotif (notifikasi HP Android)**.
 
 ## Cara kerja untuk pembeli
 1. Pembeli klik Beli (show, replay, bundle, membership, top-up koin).
@@ -33,7 +33,7 @@ Pilihan jalur: **Pakasir**, **GoBiz (QRIS GoPay Merchant)**, **PayNotif (notifik
 
 ## Data yang saya perlukan dari Anda (diminta lewat formulir aman saat pengerjaan)
 - PayNotif: API key akun PayNotif.
-- GoBiz: nomor akun GoBiz (OTP dimasukkan dari panel admin).
+- GoBiz: nomor akun GoBiz yang terdaftar sebagai GoPay Merchant (OTP dimasukkan dari panel admin). Mutasi dibaca dari merchant GoPay tersebut.
 - QRIS statis untuk masing-masing jalur.
 
 ## Detail teknis
