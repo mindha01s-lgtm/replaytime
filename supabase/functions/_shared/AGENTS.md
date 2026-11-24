@@ -1,0 +1,1 @@
+- Route every QRIS create/verify through payment-router.ts (via pakasir.ts compat names): admin picks primary/backup in site_settings; GoBiz/PayNotif use unique amounts in payment_unique_amounts and orders are verified only on the issuing provider, so fallback never double-credits.
