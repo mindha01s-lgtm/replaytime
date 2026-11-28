@@ -1,5 +1,8 @@
 # Roadmap — Perintah_Website_A_v2.txt
 
+## Perbaikan simpan Live & Replay Website B
+- [x] Kenali update_active_show dari Website B pada layanan admin bersama, pertahankan upsert_active_show Website A; manage-live diterapkan, 9 tes lulus. Akun admin uji menyimpan lewat perintah Website B (HTTP 200), pesan sukses terlihat, saklar server dan mode terbaca kembali tanpa perubahan; update tanpa ID ditolak 400. Tidak mengubah kode proyek B.
+
 ## WijayaPay menggantikan PayNotif/GoBiz
 - [x] Tambahkan WijayaPay pada jalur utama/cadangan, QRIS, verifikasi ketat dan webhook dengan alur persetujuan yang sudah ada; fungsi pembayaran diterapkan.
 - [x] Hapus kode dan pilihan PayNotif/GoBiz, konfigurasi dan koneksi proyek; pertahankan pesanan lama untuk bukti manual.

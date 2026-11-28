@@ -1,4 +1,5 @@
 import { isValidStaticQris } from '../_shared/qris-dynamic.ts';
+import { isShowSaveAction } from '../_shared/show-update-action.ts';
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { syncShowsWithSforge } from "../_shared/sforge.ts";
 
@@ -99,9 +100,10 @@ Deno.serve(async (req) => {
       else await admin.from("live_config_private").insert(payload);
       return json({ ok: true });
     }
-    if (action === "upsert_active_show") {
+    if (isShowSaveAction(action)) {
       const show = (body.show && typeof body.show === 'object' ? body.show : body) as Record<string, unknown>;
       const id = typeof show.id === 'string' ? show.id : typeof body.id === 'string' ? body.id : '';
+      if (action === 'update_active_show' && !id) return json({ error: 'Missing show id' }, 400);
       const payload = cleanActiveShowPayload(show);
       if (payload.is_live === true) {
         const q = admin.from("active_shows").update({ is_live: false, updated_at: new Date().toISOString() }).eq("is_live", true);
