@@ -1,3 +1,6 @@
 - Route QRIS create/verify through payment-router.ts using legacy pakasir.ts names; store the issuing gateway, QR and reference privately, so creation fallback never changes verification or reissues existing invoices.
 - WijayaPay uses server-only credentials because its body authentication and per-reference MD5 signature cannot be represented by connector auth injection; callbacks require signature plus strict status/ref/amount verification and reuse check-pakasir-status for existing approval rules.
 - Per-show static QR remains exact-price manual proof payment after notification gateways are removed; do not verify a merchant-owned QR against an unrelated gateway invoice.
+- Hide Server 2/3 per show via active_shows.server2_enabled/server3_enabled, enforced server-side (_shared/server-toggles.ts in unlock-live, free-token servers list), so disabled links never reach paid or free viewers.
+- Store Telegram proof message refs on membership_payment_proofs.telegram_messages and delete them in runProofAction on approve/reject (reset re-notifies), so Telegram pending lists match the website.
+- Dismiss viewer_security/viewer_capture_requests via dismissed_at (trigger on show end, admin RPCs) instead of deleting; new strikes/requests reappear, keeping block state intact.
