@@ -56,6 +56,8 @@ export default function ShowLiveControl({ showId, showTitle }: Props) {
   const [idnShowId, setIdnShowId] = useState('');
   const [server2Url, setServer2Url] = useState('');
   const [server3Url, setServer3Url] = useState('');
+  const [server2On, setServer2On] = useState(true);
+  const [server3On, setServer3On] = useState(true);
   const [groupLink, setGroupLink] = useState('');
   const [groupLinkEnabled, setGroupLinkEnabled] = useState(false);
   const [groupLinkLabel, setGroupLinkLabel] = useState('Join Saluran');
@@ -178,6 +180,8 @@ export default function ShowLiveControl({ showId, showTitle }: Props) {
         setIdnShowId((row as any).idn_show_id || '');
         setServer2Url((row as any).server2_url || '');
         setServer3Url((row as any).server3_url || '');
+        setServer2On((row as any).server2_enabled !== false);
+        setServer3On((row as any).server3_enabled !== false);
         setGroupLink((row as any).group_link || '');
         setGroupLinkEnabled(!!(row as any).group_link_enabled);
         setGroupLinkLabel((row as any).group_link_label || 'Join Saluran');
@@ -250,6 +254,8 @@ export default function ShowLiveControl({ showId, showTitle }: Props) {
             idn_show_id: idnShowId.trim(),
             server2_url: server2Url.trim(),
             server3_url: server3Url.trim(),
+            server2_enabled: server2On,
+            server3_enabled: server3On,
             group_link: groupLink.trim(),
             group_link_enabled: groupLinkEnabled,
             group_link_label: groupLinkLabel.trim() || 'Join Saluran',
@@ -593,6 +599,19 @@ export default function ShowLiveControl({ showId, showTitle }: Props) {
           placeholder="Show ID dari IDN (mis. 1234567). Kosongkan untuk menonaktifkan player IDN."
         />
         <p className="text-[11px] text-muted-foreground mt-1">Saat diisi, sumber "IDN" akan otomatis tampil di playlist player Live. Token stream diambil otomatis dari server.</p>
+      </div>
+
+      {/* Saklar tampil/sembunyi Server 2 & 3 di halaman live berbayar dan gratis */}
+      <div className="p-3 rounded bg-card border border-border space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="server2-on" className="text-xs">Tampilkan Server 2 di halaman live</Label>
+          <Switch id="server2-on" checked={server2On} onCheckedChange={setServer2On} />
+        </div>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="server3-on" className="text-xs">Tampilkan Server 3 di halaman live</Label>
+          <Switch id="server3-on" checked={server3On} onCheckedChange={setServer3On} />
+        </div>
+        <p className="text-[11px] text-muted-foreground">Berlaku untuk halaman berbayar dan gratis setelah disimpan. Penonton yang sedang menonton melihat perubahan saat memuat ulang akses.</p>
       </div>
 
       {/* Server 2 (m3u8 langsung, tanpa proxy) */}

@@ -1,6 +1,6 @@
 // Bot Telegram khusus admin: verifikasi admin, notifikasi bukti transfer & QRIS lunas.
 // Nomor HP pembeli hanya dikirim ke chat yang terdaftar di telegram_admins dan masih ber-role admin.
-import { sendTelegramRich, sendTelegramPhoto, telegramConfigured, type InlineKeyboard } from './telegram.ts';
+import { sendTelegramRich, sendTelegramPhoto, deleteTelegramMessage, telegramConfigured, type InlineKeyboard } from './telegram.ts';
 
 // deno-lint-ignore no-explicit-any
 type Admin = any;
@@ -23,16 +23,37 @@ async function adminChats(admin: Admin): Promise<number[]> {
   return rows.filter((r) => ok.has(String(r.user_id))).map((r) => Number(r.chat_id));
 }
 
-export async function notifyTelegramAdmins(admin: Admin, text: string, keyboard?: InlineKeyboard, photoUrl?: string) {
-  if (!telegramConfigured()) return 0;
+export type SentRef = { chat_id: number; message_id: number };
+
+/** Kirim ke semua admin dan kembalikan referensi pesan (untuk dihapus nanti). */
+export async function notifyTelegramAdminsRefs(admin: Admin, text: string, keyboard?: InlineKeyboard, photoUrl?: string): Promise<SentRef[]> {
+  if (!telegramConfigured()) return [];
   const chats = await adminChats(admin);
-  let sent = 0;
+  const refs: SentRef[] = [];
   for (const chat of chats) {
     let r = photoUrl ? await sendTelegramPhoto(chat, photoUrl, text.slice(0, 1000), keyboard) : null;
     if (!r?.ok) r = await sendTelegramRich(chat, text, keyboard);
-    if (r.ok) sent++;
+    // deno-lint-ignore no-explicit-any
+    const mid = Number((r as any)?.data?.result?.message_id || 0);
+    if (r.ok) refs.push({ chat_id: chat, message_id: mid });
   }
-  return sent;
+  return refs;
+}
+
+export async function notifyTelegramAdmins(admin: Admin, text: string, keyboard?: InlineKeyboard, photoUrl?: string) {
+  return (await notifyTelegramAdminsRefs(admin, text, keyboard, photoUrl)).length;
+}
+
+/** Hapus pesan bukti di semua chat admin Telegram (dipanggil setelah disetujui/ditolak). */
+export async function clearProofTelegram(admin: Admin, proofId: string) {
+  try {
+    const { data } = await admin.from('membership_payment_proofs').select('telegram_messages').eq('id', proofId).maybeSingle();
+    const refs = (Array.isArray(data?.telegram_messages) ? data.telegram_messages : []) as SentRef[];
+    for (const r of refs) {
+      if (r?.chat_id && r?.message_id) await deleteTelegramMessage(r.chat_id, r.message_id).catch(() => null);
+    }
+    if (refs.length) await admin.from('membership_payment_proofs').update({ telegram_messages: [] }).eq('id', proofId);
+  } catch (e) { console.error('clearProofTelegram:', String(e)); }
 }
 
 export const wib = (iso?: string | null) => new Date(iso || Date.now()).toLocaleString('id-ID', {
@@ -69,7 +90,9 @@ export async function notifyProof(admin: Admin, proofId: string): Promise<boolea
     const { data: signed } = await admin.storage.from('membership-proofs').createSignedUrl(p.image_path, 3600);
     photo = signed?.signedUrl;
   }
-  await notifyTelegramAdmins(admin, proofText(p, gateway ? '💳 *QRIS LUNAS — MENUNGGU PERSETUJUAN*' : '🧾 *BUKTI TRANSFER BARU*'), proofKeyboard(p.id), photo);
+  const refs = await notifyTelegramAdminsRefs(admin, proofText(p, gateway ? '💳 *QRIS LUNAS — MENUNGGU PERSETUJUAN*' : '🧾 *BUKTI TRANSFER BARU*'), proofKeyboard(p.id), photo);
+  const valid = refs.filter((r) => r.message_id);
+  if (valid.length) await admin.from('membership_payment_proofs').update({ telegram_messages: valid }).eq('id', p.id);
   return true;
 }
 

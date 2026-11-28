@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { getDeviceFingerprint } from '@/lib/fingerprint';
 import FreeScreenWatermark from '@/components/FreeScreenWatermark';
 import { useViewerCount } from '@/hooks/useViewerCount';
-import LiveViewerGuard from '@/components/LiveViewerGuard';
 import { getBrowserId } from '@/lib/browserId';
 
 const SETTING_KEYS = [
@@ -59,6 +58,7 @@ interface FreeToken {
   xApiToken: string;
   playbackUrl: string;
   expiresAt: string;
+  servers?: { label: string; url: string }[];
   error?: string;
 }
 
@@ -88,6 +88,7 @@ interface FreeSession {
   url: string;
   headers: Record<string, string>;
   title: string;
+  servers: { label: string; url: string }[];
 }
 
 export default function Free() {
@@ -103,6 +104,7 @@ export default function Free() {
   const [activeShowId, setActiveShowId] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const nonceRef = useRef(0);
+  const [serverLabel, setServerLabel] = useState('IDN');
   const timerRef = useRef<number | null>(null);
 
   const fetchToken = useCallback(async (): Promise<FreeSession> => {
@@ -119,6 +121,7 @@ export default function Free() {
       grant: j.grant || '',
       url: j.playbackUrl,
       title: j.title || 'Siaran Gratis',
+      servers: Array.isArray(j.servers) ? j.servers.filter((x) => x?.url) : [],
       headers: {
         'x-api-token': j.xApiToken,
         'x-sec-key': j.xSecKey,
@@ -183,7 +186,7 @@ export default function Free() {
         try {
           const s = await fetchToken();
           if (cancelled) return;
-          setSession((prev) => (prev ? { ...prev, headers: s.headers, url: s.url } : prev));
+          setSession((prev) => (prev ? { ...prev, headers: s.headers, url: s.url, servers: s.servers } : prev));
           break;
         } catch {
           await new Promise((r) => setTimeout(r, 5000));
@@ -218,6 +221,10 @@ export default function Free() {
     setLoading(false);
     setError(REASONS.free_ended);
   }, [endsAtMs, remainingMs]);
+
+  // Server yang dipilih; bila admin mematikannya, kembali ke IDN.
+  const activeServer = (session && serverLabel !== 'IDN' && session.servers.find((x) => x.label === serverLabel))
+    || { label: 'IDN', url: session?.url || '' };
 
   const viewerCount = useViewerCount(activeShowId || showId || 'global', !!session);
 
@@ -267,12 +274,24 @@ export default function Free() {
             </div>
           </div>
         ) : session ? (
-          <LiveViewerGuard grant={session.grant}>
+          <div className="space-y-4">
+            {(() => {
+              const options = [{ label: 'IDN', url: session.url }, ...session.servers];
+              return options.length > 1 ? (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Pilih server">
+                  {options.map((o) => (
+                    <Button key={o.label} size="sm" variant={serverLabel === o.label ? 'default' : 'outline'} onClick={() => setServerLabel(o.label)}>
+                      {o.label}
+                    </Button>
+                  ))}
+                </div>
+              ) : null;
+            })()}
             <Suspense fallback={<PlayerFallback />}>
               <HlsPlayer
-                key={`free-${nonceRef.current}`}
-                src={session.url}
-                headers={session.headers}
+                key={`free-${nonceRef.current}-${activeServer.label}`}
+                src={activeServer.url}
+                headers={activeServer.label === 'IDN' ? session.headers : undefined}
                 title={session.title}
                 hideSeekButtons
                 overlay={config.wmEnabled ? (
@@ -295,7 +314,7 @@ export default function Free() {
             <Suspense fallback={null}>
               <LiveChat lite showId={showId} />
             </Suspense>
-          </LiveViewerGuard>
+          </div>
         ) : null}
 
         <p className="text-xs text-muted-foreground text-center">

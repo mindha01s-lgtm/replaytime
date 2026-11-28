@@ -141,7 +141,9 @@ export type Database = {
           replay_m3u8_url: string
           replay_mode: boolean
           replay_youtube_url: string
+          server2_enabled: boolean
           server2_url: string
+          server3_enabled: boolean
           server3_url: string
           short_title: string
           show_date: string
@@ -186,7 +188,9 @@ export type Database = {
           replay_m3u8_url?: string
           replay_mode?: boolean
           replay_youtube_url?: string
+          server2_enabled?: boolean
           server2_url?: string
+          server3_enabled?: boolean
           server3_url?: string
           short_title?: string
           show_date: string
@@ -231,7 +235,9 @@ export type Database = {
           replay_m3u8_url?: string
           replay_mode?: boolean
           replay_youtube_url?: string
+          server2_enabled?: boolean
           server2_url?: string
+          server3_enabled?: boolean
           server3_url?: string
           short_title?: string
           show_date?: string
@@ -1419,6 +1425,7 @@ export type Database = {
           phone: string
           review_status: string
           show_order_id: string | null
+          telegram_messages: Json
           telegram_notified_at: string | null
           user_id: string | null
         }
@@ -1436,6 +1443,7 @@ export type Database = {
           phone?: string
           review_status?: string
           show_order_id?: string | null
+          telegram_messages?: Json
           telegram_notified_at?: string | null
           user_id?: string | null
         }
@@ -1453,6 +1461,7 @@ export type Database = {
           phone?: string
           review_status?: string
           show_order_id?: string | null
+          telegram_messages?: Json
           telegram_notified_at?: string | null
           user_id?: string | null
         }
@@ -2643,6 +2652,7 @@ export type Database = {
           created_at: string
           decided_at: string | null
           decided_by: string | null
+          dismissed_at: string | null
           email: string
           id: string
           kinds: string[]
@@ -2661,6 +2671,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          dismissed_at?: string | null
           email?: string
           id?: string
           kinds?: string[]
@@ -2679,6 +2690,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
+          dismissed_at?: string | null
           email?: string
           id?: string
           kinds?: string[]
@@ -2699,6 +2711,7 @@ export type Database = {
           blocked: boolean
           blocked_by: string | null
           browser_id: string
+          dismissed_at: string | null
           email: string
           last_at: string
           last_event_id: string | null
@@ -2716,6 +2729,7 @@ export type Database = {
           blocked?: boolean
           blocked_by?: string | null
           browser_id: string
+          dismissed_at?: string | null
           email?: string
           last_at?: string
           last_event_id?: string | null
@@ -2733,6 +2747,7 @@ export type Database = {
           blocked?: boolean
           blocked_by?: string | null
           browser_id?: string
+          dismissed_at?: string | null
           email?: string
           last_at?: string
           last_event_id?: string | null
@@ -2916,6 +2931,14 @@ export type Database = {
         Args: { _show_id: string }
         Returns: number
       }
+      admin_dismiss_capture_requests: {
+        Args: { _id?: string }
+        Returns: number
+      }
+      admin_dismiss_viewer_security: {
+        Args: { _browser?: string }
+        Returns: number
+      }
       admin_exhaust_reseller_tokens: {
         Args: { _phone: string }
         Returns: number
@@ -2974,7 +2997,9 @@ export type Database = {
           replay_m3u8_url: string
           replay_mode: boolean
           replay_youtube_url: string
+          server2_enabled: boolean
           server2_url: string
+          server3_enabled: boolean
           server3_url: string
           short_title: string
           show_date: string
@@ -3028,7 +3053,9 @@ export type Database = {
           replay_m3u8_url: string
           replay_mode: boolean
           replay_youtube_url: string
+          server2_enabled: boolean
           server2_url: string
+          server3_enabled: boolean
           server3_url: string
           short_title: string
           show_date: string
@@ -3210,6 +3237,7 @@ export type Database = {
           phone: string
           review_status: string
           show_order_id: string | null
+          telegram_messages: Json
           telegram_notified_at: string | null
           user_id: string | null
         }[]

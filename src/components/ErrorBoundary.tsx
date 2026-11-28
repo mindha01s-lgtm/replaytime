@@ -1,4 +1,5 @@
 import React from 'react';
+import { autoReloadOnce } from '@/lib/autoReload';
 import { Button } from '@/components/ui/button';
 import { AlertTriangle } from 'lucide-react';
 
@@ -56,7 +57,7 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
             await Promise.all(keys.filter((key) => key.startsWith('app-code-') || key.startsWith('html-nav-')).map((key) => caches.delete(key)));
           }
         } finally {
-          window.location.reload();
+          if (!autoReloadOnce({ ignoreWatching: true })) this.setState({ hasError: true, error });
         }
       })();
       return;
@@ -89,7 +90,7 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
   private handleGlobalError = (event: ErrorEvent) => {
     if (isStaleChunkError(event.error || event.message)) {
       event.preventDefault();
-      window.location.reload();
+      autoReloadOnce();
       return;
     }
     if (isDomReconciliationError(event.error || event.message)) {
@@ -102,7 +103,7 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
   private handleUnhandledRejection = (event: PromiseRejectionEvent) => {
     if (!isStaleChunkError(event.reason)) return;
     event.preventDefault();
-    window.location.reload();
+    autoReloadOnce();
   };
 
   render() {

@@ -2,7 +2,7 @@
 // Tidak didaftarkan di setMyCommands / HELP_TEXT. Setiap perintah & tombol diperiksa ulang
 // lewat isTelegramAdmin (chat terdaftar + akun masih admin). Bukan admin => return false,
 // sehingga bot membalas seperti perintah tidak dikenal.
-import { sendTelegramRich, editTelegramMessage, editTelegramCaption, type InlineKeyboard } from '../_shared/telegram.ts';
+import { sendTelegramRich, type InlineKeyboard } from '../_shared/telegram.ts';
 import { isTelegramAdmin, proofKeyboard, proofText, wib } from '../_shared/telegram-admin.ts';
 import { runProofAction } from '../_shared/proof-actions.ts';
 import { buildCopyMessage } from '../_shared/proof-message.ts';
@@ -55,7 +55,16 @@ async function listPending(admin: Admin, chatId: number) {
   const { data } = await admin.from('membership_payment_proofs').select('*')
     .eq('review_status', 'pending').eq('handled', false).order('created_at', { ascending: false }).limit(10);
   if (!data?.length) { await sendTelegramRich(chatId, '✅ Tidak ada bukti/pesanan yang menunggu konfirmasi.'); return; }
-  for (const p of data) await sendTelegramRich(chatId, proofText(p, '⏳ *MENUNGGU KONFIRMASI*'), proofKeyboard(p.id));
+  for (const p of data) {
+    const r = await sendTelegramRich(chatId, proofText(p, '⏳ *MENUNGGU KONFIRMASI*'), proofKeyboard(p.id));
+    // Simpan agar daftar ini ikut terhapus saat bukti disetujui/ditolak (dari website maupun bot).
+    const mid = Number((r as any)?.data?.result?.message_id || 0);
+    if (mid) {
+      const { data: cur } = await admin.from('membership_payment_proofs').select('telegram_messages').eq('id', p.id).maybeSingle();
+      const list = Array.isArray(cur?.telegram_messages) ? cur.telegram_messages : [];
+      await admin.from('membership_payment_proofs').update({ telegram_messages: [...list, { chat_id: chatId, message_id: mid }] }).eq('id', p.id);
+    }
+  }
 }
 
 async function buatMenu(admin: Admin, chatId: number, sub: string, arg: string) {
@@ -195,16 +204,8 @@ export async function handleAdminCallback(admin: Admin, cq: any): Promise<boolea
 
   const label = action === 'approve' ? '✅ Disetujui' : action === 'reject' ? '❌ Ditolak' : '🔄 Direset';
   const stamp = `\n\n${label} oleh admin • ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })} WIB`;
-  const mid = Number(cq.message?.message_id || 0);
-  // Setelah setujui: hanya sisakan tombol salin. Setelah tolak: tombol reset & salin.
-  const kb: InlineKeyboard = action === 'approve'
-    ? [[{ text: '📋 Salin Info Akses', callback_data: `pm:${a}` }]]
-    : action === 'reject' ? [[{ text: '🔄 Reset', callback_data: `px:${a}` }, { text: '📋 Salin Info Akses', callback_data: `pm:${a}` }]]
-    : proofKeyboard(a);
-  if (mid) {
-    if (cq.message?.photo) await editTelegramCaption(chatId, mid, String(cq.message.caption || '').slice(0, 900) + stamp, kb);
-    else await editTelegramMessage(chatId, mid, String(cq.message.text || '') + stamp, kb);
-  }
+  // Pesan bukti dihapus otomatis dari semua chat admin (reset mengirim ulang sebagai bukti baru).
+  await sendTelegramRich(chatId, `${stamp.trim()} • \`${a.slice(0, 8)}\``);
   if (action === 'approve') {
     const msg = await buildCopyMessage(admin, (await admin.from('membership_payment_proofs').select('*').eq('id', a).maybeSingle()).data).catch(() => null);
     if (msg) await sendCopy(chatId, msg);

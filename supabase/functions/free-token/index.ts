@@ -5,8 +5,21 @@ import { isRequestBlocked } from '../_shared/user-block.ts';
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { GRANT_TTL_FREE, signGrant } from '../_shared/stream-grant.ts';
-import { viewerBlocked } from '../_shared/viewer-security.ts';
 import { cors, generateApiToken, PLAYBACK_URL, X_SEC_KEY, X_TOKEN_ID } from '../_shared/idn-credentials.ts';
+
+// Pilihan server untuk halaman gratis (sama seperti berbayar), mengikuti saklar admin.
+// deno-lint-ignore no-explicit-any
+function freeServers(show: any): { label: string; url: string }[] {
+  const out: { label: string; url: string }[] = [];
+  const direct = (u: unknown) => /^https?:\/\//i.test(String(u || '').trim());
+  const main = String(show.live_url || '').trim();
+  if (direct(main) && (show.live_type || 'm3u8') === 'm3u8') out.push({ label: 'Player Utama', url: main });
+  const s2 = String(show.server2_url || '').trim();
+  const s3 = String(show.server3_url || '').trim();
+  if (show.server2_enabled !== false && direct(s2)) out.push({ label: 'Server 2', url: s2 });
+  if (show.server3_enabled !== false && direct(s3) && s3 !== s2) out.push({ label: 'Server 3', url: s3 });
+  return out;
+}
 
 Deno.serve(async (req) => {
   const corsHeaders = cors(req.headers.get('origin'));
@@ -34,7 +47,7 @@ Deno.serve(async (req) => {
     const { data: settings } = await supabase
       .from('site_settings').select('key,value')
       .in('key', ['free_mode_enabled', 'free_show_id', 'free_duration_minutes', 'free_started_at']);
-    if (await viewerBlocked(supabase, browser)) return json({ error: 'blocked' }, 403);
+    // Halaman gratis tidak memakai peringatan/strike perekaman, jadi tidak dicek di sini.
     const map = Object.fromEntries((settings || []).map((s: any) => [s.key, String(s.value || '')]));
     if (map.free_mode_enabled !== 'true') return json({ error: 'free_off' }, 403);
 
@@ -61,7 +74,7 @@ Deno.serve(async (req) => {
 
     const { data: show } = await supabase
       .from('active_shows')
-      .select('id,title,is_active,is_live,live_auto_schedule,show_date,show_time,idn_show_id,live_hold_until')
+      .select('id,title,is_active,is_live,live_auto_schedule,show_date,show_time,idn_show_id,live_hold_until,live_url,live_type,server2_url,server3_url,server2_enabled,server3_enabled')
       .eq('id', freeShowId).maybeSingle();
     if (!show || !show.is_active) return json({ error: 'free_off' }, 403);
 
@@ -103,6 +116,7 @@ Deno.serve(async (req) => {
       expiresAt,
       showId: show.id,
       freeEndsAt: endsMs ? new Date(endsMs).toISOString() : null,
+      servers: freeServers(show),
 
     });
   } catch (e) {

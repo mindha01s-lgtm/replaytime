@@ -9,6 +9,7 @@ import { syncShowsWithSforge } from "../_shared/sforge.ts";
 import { samePassword, passwordMonths } from "../_shared/password-rules.ts";
 import { viewerBlocked } from "../_shared/viewer-security.ts";
 import { isShowWithinMembership } from "../_shared/membership-coverage.ts";
+import { applyServerToggles } from "../_shared/server-toggles.ts";
 
 // Isi otomatis Server 2/3 dari SForge bila masih kosong (tanpa admin buka dashboard SForge).
 async function autoSforge(supabase: any, show: any) {
@@ -86,7 +87,7 @@ async function verifyMembership(supabase: any, mtoken: string, mpassword: string
 }
 
 
-Deno.serve(async (req) => {
+async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const body = await req.json().catch(() => ({} as any));
@@ -478,5 +479,21 @@ Deno.serve(async (req) => {
     return json({ valid: false });
   } catch {
     return json({ valid: false }, 500);
+  }
+}
+
+// Saklar admin per show: Server 2/3 yang dimatikan tidak pernah dikirim ke penonton.
+Deno.serve(async (req) => {
+  const res = await handle(req);
+  if (req.method === "OPTIONS") return res;
+  try {
+    const body = await res.clone().json();
+    if (!body?.show_id || !(body.server2_url || body.server3_url)) return res;
+    const supabase = createClient(Deno.env.get("SUPABASE_URL") || '', Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || '');
+    const { data: flags } = await supabase.from("active_shows").select("server2_enabled,server3_enabled").eq("id", body.show_id).maybeSingle();
+    const gated = applyServerToggles(body, flags);
+    return json(gated, res.status);
+  } catch {
+    return res;
   }
 });

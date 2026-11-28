@@ -3,6 +3,7 @@
 // sehingga hasil kedua jalur identik.
 import { reviewTransition } from './approval-gate.ts';
 import { buildCopyMessage } from './proof-message.ts';
+import { clearProofTelegram, notifyProof } from './telegram-admin.ts';
 
 export type ProofAction = 'approve' | 'reject' | 'reset' | 'message';
 export type ProofActionInput = {
@@ -26,6 +27,7 @@ export async function runProofAction(admin: any, input: ProofActionInput): Promi
     if (order?.kind === 'coin_topup') {
       const { data: balance, error } = await admin.rpc('service_approve_coin_proof', { _proof_id: proof.id });
       if (error) return fail(409, error.message);
+      await clearProofTelegram(admin, proof.id);
       return { status: 200, body: { ok: true, order_kind: 'coin_topup', order_id: proof.show_order_id,
         finalize: { status: 'paid', topup: true, new_balance: balance } } };
     }
@@ -47,6 +49,12 @@ export async function runProofAction(admin: any, input: ProofActionInput): Promi
     }
     const { error } = await admin.from('membership_payment_proofs').update({ handled: next.handled, review_status: next.review_status }).eq('id', proof.id);
     if (error) throw error;
+    // Daftar menunggu di Telegram ikut bersih; reset mengirim ulang sebagai bukti baru.
+    await clearProofTelegram(admin, proof.id);
+    if (action === 'reset') {
+      await admin.from('membership_payment_proofs').update({ telegram_notified_at: null }).eq('id', proof.id);
+      await notifyProof(admin, proof.id).catch(() => false);
+    }
     return { status: 200, body: { ok: true, status: next.status } };
   }
 
@@ -120,5 +128,6 @@ export async function runProofAction(admin: any, input: ProofActionInput): Promi
     return fail(500, 'finalize_failed', { detail: String(e) });
   }
   await admin.from('membership_payment_proofs').update({ handled: true, review_status: 'approved' }).eq('id', proof.id);
+  await clearProofTelegram(admin, proof.id);
   return { status: 200, body: { ok: true, order_kind: orderKind, order_id: orderIdToPoll, finalize } };
 }

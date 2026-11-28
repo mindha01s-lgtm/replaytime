@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
 import { registerServiceWorker } from "./lib/pwa";
+import { autoReloadOnce } from "./lib/autoReload";
 
 // Redirect ke domain utama (mempertahankan path + query + hash supaya token tetap berfungsi)
 const PRIMARY_HOST = 'realtime48show.my.id';
@@ -68,7 +69,7 @@ const RELOAD_FLAG = 'app_build_reloaded';
 
 function isWatching(): boolean {
   try {
-    if (location.pathname.startsWith('/live')) return true;
+    if (location.pathname.startsWith('/live') || location.pathname.startsWith('/free') || location.pathname.startsWith('/tv')) return true;
     const vids = Array.from(document.querySelectorAll('video'));
     if (vids.some(v => !v.paused && !v.ended && v.readyState > 2)) return true;
     // Player YouTube/embed aktif di DOM
@@ -104,7 +105,7 @@ if (typeof window !== 'undefined') {
       sessionStorage.setItem(RELOAD_FLAG, '1');
       const done = () => {
         localStorage.setItem(BUILD_KEY, current);
-        reloadWhenIdle(() => window.location.reload());
+        reloadWhenIdle(() => { autoReloadOnce({ ignoreWatching: true }); });
       };
       done();
     } else {

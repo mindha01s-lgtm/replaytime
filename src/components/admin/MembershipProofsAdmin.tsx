@@ -32,6 +32,7 @@ export default function MembershipProofsAdmin() {
   const [copyMessages, setCopyMessages] = useState<Record<string, string>>({});
   const [savingWa, setSavingWa] = useState(false);
   const [approvalMode, setApprovalMode] = useState(false);
+  const [view, setView] = useState<'pending' | 'done'>('pending');
   const [orderInfo, setOrderInfo] = useState<Record<string, { status: string; access_token: string | null; show_id: string | null; replay_id: string | null; kind: string; item_title: string; user_phone: string }>>({});
 
   const loadApprovalMode = async () => {
@@ -60,6 +61,14 @@ export default function MembershipProofsAdmin() {
     const id = r.order_id || r.show_order_id;
     return (id ? orderInfo[id]?.status : undefined) || (r.review_status === 'approved' ? 'paid' : r.review_status === 'rejected' ? 'rejected' : 'awaiting_approval');
   };
+  // Selesai = sudah disetujui (lunas) atau ditolak; sisanya masuk tab Menunggu.
+  const isDecided = (r: Proof) => {
+    const st = reviewStatus(r);
+    return r.review_status === 'approved' || r.review_status === 'rejected' || st === 'paid' || st === 'rejected' || st === 'cancelled' || st === 'expired';
+  };
+  const pendingRows = rows.filter((r) => !isDecided(r));
+  const doneRows = rows.filter(isDecided);
+  const shownRows = view === 'pending' ? pendingRows : doneRows;
   const orderAction = async (r: Proof, action: 'reject' | 'reset') => {
     if (action === 'reject' && !confirm('Tolak pesanan ini?')) return;
     setApproving((s) => ({ ...s, [r.id]: true }));
@@ -233,21 +242,25 @@ export default function MembershipProofsAdmin() {
       <Card>
         <CardHeader>
           <CardTitle className="font-sans text-base sm:text-lg flex items-center justify-between gap-2">
-            <span>Bukti Transaksi ({rows.length})</span>
+            <span>Bukti Transaksi</span>
             <div className="flex gap-1.5 flex-wrap">
               <Button size="sm" variant="outline" onClick={() => copyBulk('email')} title="Salin semua email"><Copy className="w-3.5 h-3.5 mr-1" />Email</Button>
               <Button size="sm" variant="outline" onClick={() => copyBulk('phone')} title="Salin semua nomor"><Copy className="w-3.5 h-3.5 mr-1" />Nomor</Button>
               <Button size="sm" variant="outline" onClick={load} disabled={loading}><RefreshCw className={`w-4 h-4 mr-1 ${loading ? 'animate-spin' : ''}`} />Muat</Button>
             </div>
           </CardTitle>
+          <div className="flex gap-2 pt-1" role="tablist" aria-label="Status bukti">
+            <Button size="sm" role="tab" aria-selected={view === 'pending'} variant={view === 'pending' ? 'default' : 'outline'} onClick={() => setView('pending')}>Menunggu ({pendingRows.length})</Button>
+            <Button size="sm" role="tab" aria-selected={view === 'done'} variant={view === 'done' ? 'default' : 'outline'} onClick={() => setView('done')}>Disetujui/Ditolak ({doneRows.length})</Button>
+          </div>
           <p className="text-[11px] text-muted-foreground">Bukti otomatis dihapus 7 hari setelah dibuat.</p>
         </CardHeader>
         <CardContent>
-          {rows.length === 0 && !loading ? (
-            <p className="text-center text-sm text-muted-foreground py-8">Belum ada bukti masuk.</p>
+          {shownRows.length === 0 && !loading ? (
+            <p className="text-center text-sm text-muted-foreground py-8">{view === 'pending' ? 'Tidak ada bukti yang menunggu.' : 'Belum ada bukti yang disetujui/ditolak.'}</p>
           ) : (
             <div className="grid sm:grid-cols-2 gap-3">
-              {rows.map((r) => (
+              {shownRows.map((r) => (
                 <div key={r.id} className="border border-border rounded-lg overflow-hidden bg-card/50">
                   {urls[r.id] ? (
                     <a href={urls[r.id]} target="_blank" rel="noreferrer" className="block">

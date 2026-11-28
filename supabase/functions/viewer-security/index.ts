@@ -25,7 +25,7 @@ Deno.serve(async req => {
     }
     const blocked = await viewerBlocked(db, b.browser_id, uid, grant.tid);
     const latestRequest = async () => {
-      let q = db.from('viewer_capture_requests').select('id,status,kinds,reason,created_at').eq('browser_id', b.browser_id);
+      let q = db.from('viewer_capture_requests').select('id,status,kinds,reason,created_at').eq('browser_id', b.browser_id).is('dismissed_at', null);
       q = grant.sid ? q.eq('show_id', grant.sid) : q.is('show_id', null);
       const { data } = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
       return data;

@@ -1,4 +1,5 @@
 // Registrasi service worker untuk PWA (install + offline shell).
+import { autoReloadOnce } from '@/lib/autoReload';
 // Hanya aktif di produksi & bukan di preview/iframe Lovable.
 
 const SW_URL = '/sw.js';
@@ -73,10 +74,7 @@ export function registerServiceWorker() {
     if (reloading) return;
     reloading = true;
     // Jangan ganggu user yang sedang menonton.
-    const watching = location.pathname.startsWith('/live') ||
-      Array.from(document.querySelectorAll('video')).some((v) => !v.paused && !v.ended) ||
-      !!document.querySelector('iframe[src*="youtube"]');
-    if (!watching) window.location.reload();
+    autoReloadOnce();
   });
 
   window.addEventListener('load', () => {

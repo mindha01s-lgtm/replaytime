@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import ViewerSecurityAdmin from './ViewerSecurityAdmin';
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), eq: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => {
-  const q = { select: () => q, order: () => q, limit: () => q, eq: mocks.eq, then: (resolve: (v: unknown) => void) => Promise.resolve({ data: [] }).then(resolve) };
+  const q = { select: () => q, is: () => q, order: () => q, limit: () => q, eq: mocks.eq, then: (resolve: (v: unknown) => void) => Promise.resolve({ data: [] }).then(resolve) };
   mocks.eq.mockImplementation(() => q);
   return { supabase: { from: () => q, rpc: mocks.rpc } };
 });

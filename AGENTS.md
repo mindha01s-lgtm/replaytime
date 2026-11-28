@@ -40,3 +40,7 @@
 - Gate Telegram buyer callbacks and direct order payloads through the shared telegram-purchase-policy; retain historical fulfillment and private admin commands so disabling sales never strands paid buyers.
 - Reschedule existing payment reconciliation jobs in place, never add a duplicate provider poller; webhook fulfillment stays immediate and the shared-backend schedule is applied once.
 - Keep latest WhatsApp history reads bounded and indexed by created_at or (related_order_id, created_at); measure plans before adding indexes so retry checks never scan the whole outbox unnecessarily.
+- Hide Server 2/3 per show via active_shows.server2_enabled/server3_enabled, enforced server-side (_shared/server-toggles.ts in unlock-live, free-token servers list), so disabled links never reach paid or free viewers.
+- Store Telegram proof message refs on membership_payment_proofs.telegram_messages and delete them in runProofAction on approve/reject (reset re-notifies), so Telegram pending lists match the website.
+- Dismiss viewer_security/viewer_capture_requests via dismissed_at (trigger on show end, admin RPCs) instead of deleting; new strikes/requests reappear, keeping block state intact.
+- Route automatic page reloads through src/lib/autoReload.ts (once per 10 minutes, never while watching), so stale-chunk recovery cannot loop.
